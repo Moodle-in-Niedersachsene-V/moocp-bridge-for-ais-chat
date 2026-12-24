@@ -22,8 +22,8 @@ class ScriptFailed extends AisException {
     : super('Die Seite von AIS.chat konnte nicht gelesen werden.');
 }
 
-/// Path of the first installed browser, or null.
-String? findBrowser() {
+/// Paths of the installed browsers, the preferred one first.
+Iterable<String> findBrowsers() sync* {
   final environment = Platform.environment;
   if (Platform.isWindows) {
     for (final relative in [
@@ -38,10 +38,10 @@ String? findBrowser() {
         final root = environment[variable];
         if (root == null) continue;
         final path = p.join(root, relative);
-        if (File(path).existsSync()) return path;
+        if (File(path).existsSync()) yield path;
       }
     }
-    return null;
+    return;
   }
   if (Platform.isMacOS) {
     for (final name in ['Microsoft Edge', 'Google Chrome', 'Chromium']) {
@@ -50,10 +50,10 @@ String? findBrowser() {
         p.join(environment['HOME'] ?? '', 'Applications'),
       ]) {
         final path = p.join(folder, '$name.app', 'Contents', 'MacOS', name);
-        if (File(path).existsSync()) return path;
+        if (File(path).existsSync()) yield path;
       }
     }
-    return null;
+    return;
   }
   final folders = [
     ...(environment['PATH'] ?? '').split(':').where((d) => d.isNotEmpty),
@@ -72,10 +72,9 @@ String? findBrowser() {
   ]) {
     for (final folder in folders) {
       final path = p.join(folder, name);
-      if (File(path).existsSync()) return path;
+      if (File(path).existsSync()) yield path;
     }
   }
-  return null;
 }
 
 /// A running browser with one page.
@@ -97,25 +96,29 @@ class Browser {
   /// Completes when the page or the browser is gone.
   Future<void> get closed => _closed.future;
 
-  /// Starts the browser with an empty page. On failure nothing is left over.
+  /// Starts a browser with an empty page. One that does not start (a broken
+  /// installation, a forbidding policy) is passed over for the next. On failure
+  /// nothing is left over.
   static Future<Browser> launch({required bool headless}) async {
-    final program = findBrowser();
-    if (program == null) {
-      throw const AisException(
-        'Kein passender Browser gefunden. Bitte Microsoft Edge, Google Chrome '
-        'oder Chromium installieren.',
+    (Object, StackTrace)? failure;
+    // A set: several folders of PATH may name the same program.
+    for (final program in findBrowsers().toSet()) {
+      final browser = Browser._(
+        await Directory.systemTemp.createTemp('ais-profile-'),
       );
+      try {
+        await browser._start(program, headless);
+        return browser;
+      } catch (error, stack) {
+        await browser.close();
+        failure = (error, stack);
+      }
     }
-    final browser = Browser._(
-      await Directory.systemTemp.createTemp('ais-profile-'),
+    if (failure != null) Error.throwWithStackTrace(failure.$1, failure.$2);
+    throw const AisException(
+      'Kein passender Browser gefunden. Bitte Microsoft Edge, Google Chrome '
+      'oder Chromium installieren.',
     );
-    try {
-      await browser._start(program, headless);
-      return browser;
-    } catch (_) {
-      await browser.close();
-      rethrow;
-    }
   }
 
   Future<void> _start(String program, bool headless) async {

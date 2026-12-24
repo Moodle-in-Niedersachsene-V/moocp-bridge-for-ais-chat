@@ -55,6 +55,26 @@ void main() {
     expect(found, isEmpty);
   });
 
+  test(
+    'a browser that does not start is passed over',
+    testOn: 'linux',
+    () async {
+      final folder = await Directory.systemTemp.createTemp('ais-broken-');
+      addTearDown(() => folder.delete(recursive: true));
+      final broken = File('${folder.path}/microsoft-edge')
+        ..writeAsStringSync('#!/bin/sh\nexit 134\n');
+      Process.runSync('chmod', ['+x', broken.path]);
+      final plugin = await Plugin.connected(
+        environment: {'PATH': '${folder.path}:${Platform.environment['PATH']}'},
+      );
+
+      final result = await plugin.action('anmelden');
+
+      expect(result['isError'], isNot(true), reason: '$result');
+      await plugin.expectNoBrowserLeft();
+    },
+  );
+
   test('the teacher signs in and the plugin reports until when', () async {
     final plugin = await Plugin.connected();
 
