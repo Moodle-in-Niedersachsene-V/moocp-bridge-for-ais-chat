@@ -15,6 +15,7 @@ import 'learning_scenarios.dart';
 import 'material.dart';
 import 'page.dart';
 import 'problem.dart';
+import 'sharing.dart';
 import 'writing.dart';
 
 /// Seconds moocp waits for a tool: the sign-in alone may take four minutes.
@@ -271,7 +272,83 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
       });
     },
   );
+
+  tool(
+    'ais_teilen',
+    title: 'Lernszenario teilen',
+    description:
+        'Teilt ein eigenes Lernszenario mit Lernenden und liefert den '
+        'Schüler-Link, das Ablaufdatum und den Namen. Beliebige Dauer bis '
+        '130 Tage, das Plugin verlängert dafür selbst; eine Freigabe der '
+        'Lehrkraft für alles. Ist es schon geteilt, wird um die Dauer '
+        'verlängert. Schlägt es fehl, nicht ungeprüft wiederholen: Die '
+        'Antwort sagt, wie weit es kam.',
+    properties: {
+      'szenario': _scenarioProperty,
+      'tage': JsonSchema.integer(description: 'Dauer in Tagen.'),
+      'minuten': JsonSchema.integer(description: 'Statt „tage“.'),
+      'tokenLimit': JsonSchema.number(
+        description:
+            'Prozent des Token-Guthabens, Standard 10. Wird auf 1, 5, 10, 25, '
+            '50 oder 100 aufgerundet. Nur beim ersten Teilen.',
+      ),
+      'zusammenfassung': _writeProperties['zusammenfassung']!,
+    },
+    required: const ['szenario'],
+    readOnly: false,
+    run: (arguments, call) async {
+      final wish = ShareWish.parse(arguments);
+      return call.onPage(
+        (page) async => shareScenario(
+          page,
+          await call.choose(
+            await listScenarios(page),
+            '${arguments['szenario'] ?? ''}'.trim(),
+          ),
+          wish,
+          app: call.app,
+          call: call.token,
+          cancelled: call.cancelled,
+          aiSummary: arguments['zusammenfassung']?.toString(),
+        ),
+      );
+    },
+  );
+
+  tool(
+    'ais_teilen_beenden',
+    title: 'Teilen beenden',
+    description:
+        'Beendet das Teilen eines eigenen Lernszenarios: Der Schüler-Link '
+        'gilt dann nicht mehr. Die Lehrkraft gibt vorher frei.',
+    properties: {
+      'szenario': _scenarioProperty,
+      'zusammenfassung': _writeProperties['zusammenfassung']!,
+    },
+    required: const ['szenario'],
+    readOnly: false,
+    destructive: true,
+    run: (arguments, call) => call.onPage(
+      (page) async => stopSharing(
+        page,
+        await call.choose(
+          await listScenarios(page),
+          '${arguments['szenario'] ?? ''}'.trim(),
+        ),
+        app: call.app,
+        call: call.token,
+        cancelled: call.cancelled,
+        aiSummary: arguments['zusammenfassung']?.toString(),
+      ),
+    ),
+  );
 }
+
+final _scenarioProperty = JsonSchema.string(
+  description:
+      'Kennung, Name (auch ein Teil davon) oder „letztes“ für das zuletzt '
+      'geänderte Lernszenario.',
+);
 
 final _writeProperties = <String, JsonSchema>{
   'name': JsonSchema.string(description: 'Höchstens 50 Zeichen.'),

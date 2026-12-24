@@ -29,3 +29,5 @@ export function CustomChatFilesAndLinks(props: CustomChatFilesAndLinksProps) {
                 </CardTitle>
               </CardHeader>
               <CardContent>
+                <CustomChatLinks
+                  initialLinks={props.initialLinks}

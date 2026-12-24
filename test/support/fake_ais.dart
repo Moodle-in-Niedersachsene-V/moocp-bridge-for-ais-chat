@@ -7,6 +7,7 @@ import 'dart:io';
 
 part 'fake_material.dart';
 part 'fake_pages.dart';
+part 'fake_share.dart';
 
 /// What the teacher does in the sign-in window.
 enum Teacher { signsIn, waits }
@@ -51,6 +52,15 @@ class FakeAis {
 
   /// Fields whose saving fails.
   final failingFields = <String>{};
+
+  /// Of the account's token budget, how much is used up.
+  int usedBudgetPercent = 0;
+
+  /// AIS.chat does not let this scenario be shared.
+  bool sharingLocked = false;
+
+  /// After so many extensions of a share the next one fails.
+  int? extensionsBeforeFailure;
 
   bool webSearchAvailable = true;
   bool speechAvailable = true;

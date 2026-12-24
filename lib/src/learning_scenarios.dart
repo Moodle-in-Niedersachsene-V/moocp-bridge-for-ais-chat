@@ -335,7 +335,7 @@ Future<Map<String, Object?>> readScenario(AisPage page, String id) async {
       'status': shareStatus(share),
       if (share != null && share.running) ...{
         'bis': share.until,
-        'schülerLink': await _studentLink(page, id, step),
+        'schülerLink': await studentLink(page, id, step),
       },
     },
     'editorLink': '${page.base.resolve('$editorPath/$id')}',
@@ -392,7 +392,7 @@ ${menuOptions(id)}.map((item) =>
 }
 
 /// The share page shows the join code; the address follows from it.
-Future<String> _studentLink(AisPage page, String id, String step) async {
+Future<String> studentLink(AisPage page, String id, String step) async {
   await page.open('$editorPath/$id/share');
   final code = await page.waitFor(
     "byId('${TestId.joinCode.id}')?.textContent.replace(/\\s/g, '') || null",

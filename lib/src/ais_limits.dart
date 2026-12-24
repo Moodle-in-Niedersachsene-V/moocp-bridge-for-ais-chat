@@ -7,6 +7,12 @@ const shareStartMinutes = [30, 45, 60, 90, 1440, 4320, 10080, 43200];
 /// Durations a running share can be extended by, in minutes.
 const shareExtendMinutes = [5, 10, 30, 45, 60, 90, 1440, 4320, 10080, 43200];
 
+/// A share never runs longer than this from now on.
+const maxShareMinutes = 130 * 24 * 60;
+
+/// From this much time left on, a share cannot be extended.
+const extendableBelowMinutes = 100 * 24 * 60;
+
 /// Token limits of a share, in percent.
 const tokenLimitPercentages = [1, 5, 10, 25, 50, 100];
 const defaultTokenLimitPercentage = 10;

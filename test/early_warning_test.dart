@@ -146,6 +146,20 @@ void main() {
     ('image types', "'svg', 'webp'] as", "'webp'] as", 'Bildtypen'),
     ('avatar types', 'image/png, image/webp', 'image/png', 'Avatarbild'),
     ('size limit', '20_000_000', '10_000_000', 'Dateigröße'),
+    ('longest share', '130 * 24', '60 * 24', 'Längste Teilen-Dauer'),
+    ('limit for extensions', '100 * 24', '50 * 24', 'Verlängern nur unter'),
+    (
+      'option testids of the durations',
+      'usage-time-option-',
+      'duration-',
+      'Testid fehlt: `usage-time-option-*`',
+    ),
+    (
+      'ways to the share page',
+      'router.push(shareUILink);',
+      'router.refresh();',
+      'Teilen-Seite nach dem Start',
+    ),
   ]) {
     test('changed $what are a finding', () async {
       change(from, to);

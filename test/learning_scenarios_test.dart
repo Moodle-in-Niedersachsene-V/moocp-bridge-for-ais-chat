@@ -53,8 +53,12 @@ void main() {
       [
         'ais_lernszenarien',
         'ais_lernszenario_lesen',
+        'ais_material_hinzufuegen',
+        'ais_material_entfernen',
         'ais_lernszenario_aendern',
         'ais_lernszenario_duplizieren',
+        'ais_teilen',
+        'ais_teilen_beenden',
       ],
     );
     for (final tool in tools) {
@@ -63,7 +67,7 @@ void main() {
     // Only the reading ones say so.
     expect(
       [for (final t in tools) t['annotations']['readOnlyHint']],
-      [true, true, false, false],
+      [true, true, false, false, false, false, false, false],
     );
   });
 
