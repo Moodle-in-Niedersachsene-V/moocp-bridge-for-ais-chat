@@ -9,6 +9,7 @@
   "description": "Inoffizielles Plugin: Die KI arbeitet mit Ihren Lernszenarien in AIS.chat, mit Ihrer Freigabe.",
   "updateSources": ["matthiasgruenwald/moocp-bridge-for-ais-chat"],
   "additionalAddresses": [],
+  "skills": ["ais"],
   "actions": [
     {"id": "anmelden", "text": "Bei AIS.chat anmelden", "forAi": true, "timeout": 300},
     {"id": "abmelden", "text": "Von AIS.chat abmelden"}

@@ -1,0 +1,79 @@
+---
+name: ais
+description: "Lernszenarien in AIS.chat (app.ais-chat.schule) mit dem Plugin „Brücke für AIS.chat“ auflisten, lesen, duplizieren, ändern, mit Material versehen, für Lernende teilen und den Chatbot in Moodle einbauen. Verwenden, sobald von AIS.chat, einem Lernszenario, einem Chatbot für eine Unterrichtsphase, einem Schüler-Link oder einem Werkzeug ais_… die Rede ist. Nicht verwenden für andere Chatbot-Dienste, Charaktere (Dialogpartner) in AIS.chat oder Chats von Lernenden."
+---
+
+# Lernszenarien in AIS.chat
+
+Das Plugin ist inoffiziell, nicht von der FWU und nicht mit ihr verbunden. AIS.chat ist eine Marke der FWU. Es arbeitet im Browser mit den eigenen Lernszenarien der Lehrkraft. AIS.chat erreichst du nur über die Werkzeuge `ais_…`, nie an der App vorbei.
+
+## Anmeldung
+
+- Ohne Sitzung fragt jedes Werkzeug die Lehrkraft, ob sie sich anmelden will. Du brauchst dafür nichts zu tun.
+- `ais_anmelden` stößt die Anmeldung vorab an, etwa am Anfang der Arbeit, damit sie später nicht unterbricht.
+- Die Lehrkraft meldet sich selbst im Browserfenster an (höchstens 4 Minuten). Frage nie nach Zugangsdaten.
+- Die Sitzung gilt etwa 8 Stunden und nur, bis moocp beendet wird. Abmelden kann nur die Lehrkraft, auf der Seite „Plugins“.
+
+## Werkzeuge
+
+| Werkzeug | Zweck |
+|---|---|
+| `ais_lernszenarien` | Eigene Lernszenarien mit Name, Kennung und Teilen-Status, das zuletzt geänderte zuerst. |
+| `ais_lernszenario_lesen` | Alle Felder, Material, Teilen-Status, Schüler-Link und Link zum Editor. |
+| `ais_lernszenario_duplizieren` | Kopie einer `vorlage`, dabei gleich die neuen Werte setzen. |
+| `ais_lernszenario_aendern` | Nur die angegebenen Felder eines Szenarios ändern. |
+| `ais_material_hinzufuegen` | Dateien und Links anhängen. |
+| `ais_material_entfernen` | Dateien und Links entfernen. |
+| `ais_teilen` | Für Lernende teilen oder verlängern; liefert Schüler-Link und Ablaufdatum. |
+| `ais_teilen_beenden` | Teilen beenden; der Schüler-Link gilt dann nicht mehr. |
+
+`szenario` und `vorlage` sind eine Kennung, ein Name (auch ein Teil davon) oder „letztes“ für das zuletzt **geänderte** Szenario. Passen mehrere Namen, wählt die Lehrkraft in einem Dialog.
+
+## Ablauf für einen neuen Chatbot
+
+1. **Vorlage** finden (`ais_lernszenarien`) und ansehen (`ais_lernszenario_lesen`).
+2. **Prompt und Schülerauftrag** mit der Lehrkraft erarbeiten. Einen langen Prompt als Markdown-Datei in den Ordner `plugin-ais` des Arbeitsordners legen und als `anweisungenDatei` übergeben, sonst als `anweisungen`.
+3. **Anpassen:** `ais_lernszenario_duplizieren` mit allen neuen Werten in einem Aufruf. Änderungen an einem vorhandenen Szenario: `ais_lernszenario_aendern`.
+4. **Material:** Dateien zuerst in den Ordner `plugin-ais` legen (auch wenn die Lehrkraft einen anderen Ort nennt: dorthin kopieren), dann `ais_material_hinzufuegen`.
+5. **Ansehen lassen:** Der Editor-Link aus der Antwort führt zum Ergebnis in AIS.chat.
+6. **Teilen:** `ais_teilen`, wenn die Lehrkraft es will. Ablaufdatum nennen.
+7. **In Moodle einbauen:** Der Schüler-Link kommt mit den Werkzeugen von moocp (Skill `moodle`) als URL-Aktivität in den Kurs, mit dem Ablaufdatum in der Beschreibung. Eine Vorlage für einen Chat direkt auf der Aktivitätsseite bringt das Plugin noch nicht mit; schreibe dafür keine eigenen Skripte.
+
+## Felder
+
+- `name` (höchstens 50 Zeichen), `beschreibung` (500), `anweisungen` (50 000), `schuelerauftrag` (5 000), `didaktischerKommentar` und `lizenzangaben` (je 2 000), `autor` (nur bei mit der Schule oder über Link geteilten Szenarien).
+- `modell` und `stimme`: nur Werte, die AIS.chat anbietet. Ein unbekannter Name nennt die möglichen.
+- `schulform`, `klassenstufe`, `fach`, `kategorie`, `bundeslaender`, `sprache`: Listen, die die Auswahl ersetzen.
+- `bild`: Avatarbild (jpeg, png, webp) aus `plugin-ais`.
+- `mitSchuleTeilen`, `linkZugang`, `websuche`, `websucheSeiten`, `sprachausgabe`, `nurSprache`.
+- Als Community-Vorlage einreichen kann das Plugin nicht; das macht die Lehrkraft selbst.
+
+## Material
+
+- Dateitypen: csv, docx, htm, html, md, odp, ods, odt, pdf, pptx, tex, txt, xlsx. Höchstens 20 MB je Datei.
+- **Bilder nimmt AIS.chat nicht als Material**, nur als Avatarbild (`bild`). Ein Bild, das Lernende brauchen, in ein Dokument (etwa PDF) einsetzen.
+- Höchstens 5 Dateien und 5 Links je Szenario. Links als vollständige Adresse (`https://…`).
+- Zum Ersetzen erst entfernen, dann hinzufügen.
+
+## Teilen
+
+- Dauer als `tage` oder `minuten`, höchstens **130 Tage** ab jetzt. Längere Wünsche lehnt das Plugin ab; dann eine kürzere Dauer vorschlagen und später verlängern.
+- Über 30 Tage verlängert das Plugin im selben Aufruf selbst, mit einer Freigabe für alles.
+- Ist das Szenario schon geteilt, verlängert `ais_teilen` um die genannte Dauer. AIS.chat verlängert nur, solange weniger als 100 Tage übrig sind.
+- `tokenLimit` (Prozent, Standard 10) wird auf 1, 5, 10, 25, 50 oder 100 aufgerundet und gilt nur beim ersten Teilen. Sage der Lehrkraft, wenn aufgerundet wurde.
+- Der Schüler-Link enthält den Teilnahme-Code: nur dorthin schreiben, wo die Lernenden ihn sehen sollen, nicht in Kontextbereich oder Planungsdateien.
+
+## Freigabe
+
+Jedes Schreiben fragt die Lehrkraft vorher. Teilen, Teilen beenden, „mit der Schule teilen“ und Zugang über Link fragen auf jeder Freigabestufe. Die wichtigen Angaben stellt das Plugin selbst zusammen.
+
+Gib bei jedem Schreiben `zusammenfassung` mit; sie steht in der Freigabe als „von der KI“. Vorgabe: ein bis drei Sätze, was sich ändert und warum, vor allem am Prompt. Wünscht die Lehrkraft es kürzer oder ausführlicher (auch als Gewohnheit im Kontextbereich), halte dich daran.
+
+Lehnt die Lehrkraft ab, wurde nichts geändert. Nicht erneut fragen, sondern nachfragen, was anders sein soll.
+
+## Wenn etwas schiefgeht
+
+- **Nie ungeprüft wiederholen.** Ein abgebrochenes Schreiben kann teilweise gespeichert sein, eine Kopie kann schon da sein. Erst mit `ais_lernszenarien` und `ais_lernszenario_lesen` nachsehen und der Lehrkraft sagen, was da ist.
+- **„AIS.chat hat sich geändert, Plugin-Update nötig“:** Nicht anders versuchen. Gib der Lehrkraft den fertigen Text für das Issue und den Link aus der Antwort.
+- **„geprüft“: false** in der Antwort: Die genannten Felder weichen ab. Sage das der Lehrkraft, mit dem Editor-Link.
+- **Sitzung abgelaufen:** Beim nächsten Aufruf fragt das Plugin neu.

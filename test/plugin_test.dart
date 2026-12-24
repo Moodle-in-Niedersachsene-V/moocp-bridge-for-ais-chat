@@ -58,4 +58,24 @@ void main() {
       {'anmelden': true, 'abmelden': null},
     );
   });
+
+  test('the skill knows every tool the AI is offered', () async {
+    final plugin = await Plugin.connected();
+    final json = jsonDecode(File('plugin.json').readAsStringSync()) as Map;
+    final listed = await plugin.rpc('tools/list', {});
+    final offered = [
+      for (final tool in listed['tools'] as List) (tool as Map)['name'],
+      // moocp makes a tool of every action for the AI.
+      for (final action in json['actions'] as List)
+        if ((action as Map)['forAi'] == true)
+          '${json['shortName']}_${action['id']}',
+    ];
+
+    expect(json['skills'], ['ais']);
+    final skill = File('skills/ais/SKILL.md').readAsStringSync();
+    expect(skill, startsWith('---\nname: ais\n'));
+    for (final name in offered) {
+      expect(skill, contains('`$name`'));
+    }
+  });
 }
