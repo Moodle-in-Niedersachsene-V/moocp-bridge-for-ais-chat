@@ -162,6 +162,60 @@ void main() {
     await plugin.expectNoBrowserLeft();
   });
 
+  test('the private copy of a shared template is not called shared', () async {
+    final plugin = await withScenario(
+      _fractions()
+        ..shareExpires = DateTime.now().add(const Duration(days: 2))
+        ..isSchoolShared = true,
+    );
+
+    await plugin.answer('ais_lernszenario_duplizieren', {'vorlage': _bruch});
+
+    expect(
+      plugin.app.approvals.single['zusammenfassung'],
+      isNot(contains('Schon geteilt')),
+    );
+  });
+
+  test('waits until AIS.chat has shared with the school', () async {
+    final plugin = await withScenario();
+
+    final answer = await plugin.answer('ais_lernszenario_aendern', {
+      'szenario': _bruch,
+      'mitSchuleTeilen': true,
+    });
+
+    expect(plugin.ais.scenarios.single.isSchoolShared, true);
+    expect(answer['geprüft'], true);
+  });
+
+  test('a refused school sharing is reported', () async {
+    final plugin = await withScenario();
+    plugin.ais.failingFields.add('school');
+
+    final result = await plugin.tool('ais_lernszenario_aendern', {
+      'szenario': _bruch,
+      'mitSchuleTeilen': true,
+    });
+
+    expect(result['isError'], true);
+    expect(Plugin.textOf(result), contains('nicht gespeichert'));
+    expect(plugin.app.log.single, startsWith('ABGEBROCHEN:'));
+  });
+
+  test('broken JSON from the app is named, and nothing written', () async {
+    final plugin = await withScenario();
+    plugin.app.broken.add('/v1/freigabe');
+
+    final result = await plugin.tool('ais_lernszenario_aendern', {
+      'szenario': _bruch,
+      'name': 'Brüche',
+    });
+
+    expect(Plugin.textOf(result), 'moocp hat unverständlich geantwortet.');
+    expect(plugin.ais.writes, isEmpty);
+  });
+
   test('without the approval nothing is written', () async {
     final plugin = await withScenario();
     plugin.app.approval = 'abgelehnt';

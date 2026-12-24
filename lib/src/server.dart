@@ -1,5 +1,6 @@
 // The MCP server on 127.0.0.1 as moocp expects it: Streamable HTTP under /mcp,
 // every request with the key, compared in constant time.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -52,7 +53,8 @@ McpServer _mcpServer(
     const Implementation(name: 'ais', version: pluginVersion),
   );
   final app = App(address: () => _appAddress(server), key: key);
-  server.server.oninitialized = () => account.report(app);
+  // Reporting the state never fails; nothing waits for it.
+  server.server.oninitialized = () => unawaited(account.report(app));
   // `tools: true` in plugin.json.
   registerTools(server, app, account, pages);
 

@@ -1,6 +1,6 @@
 // Every place of AIS.chat's pages the plugin relies on, and no other. The
-// early warning (ticket #7) checks FWU-DE/ais-chat against exactly this list,
-// so this file imports nothing.
+// early warning checks FWU-DE/ais-chat against exactly this list, so this file
+// imports nothing.
 
 /// The `data-testid`s in use.
 enum TestId {
@@ -37,6 +37,7 @@ enum TestId {
   voiceSelect('speech-voice-select'),
   speechOnly('speech-only-switch'),
   startShare('start-share-button'),
+  adjustTokenLimit('adjust-token-limit-button'),
   addShareTime('add-additional-time-button'),
   addShareTimeConfirm('add-additional-time-confirm-button'),
   stopShare('stop-share-button'),
@@ -83,7 +84,23 @@ enum Label {
   final String text;
 }
 
-// Without testid and text: the two `input[type=file]` of the editor (the one
+// Structure relied on where there is neither testid nor text. The early
+// warning has a pattern of its own for each.
+
+/// The card the links of the material are in.
+const cardContent = '[data-slot="card-content"]';
+
+/// An option of a filter, below its menu; "select all" is not in a list.
+const filterOption = 'li [role="menuitemcheckbox"]';
+
+/// The section with the sharing checkboxes; `aria-busy` while AIS.chat saves.
+const shareSettings = '#share-settings';
+
+/// An open dialog. The one that changes the token limit has no testid: it is
+/// the one holding `token-points-select`, and its last button saves.
+const openDialog = '[role="dialog"]';
+
+// Also without testid and text: the two `input[type=file]` of the editor (the one
 // for the picture accepts `image/…`, the one for material is `multiple`).
 // The scope of the web search is a radio with the value `all-web` or
 // `included-domains`, menus of a select hold `role="option"`, and the last

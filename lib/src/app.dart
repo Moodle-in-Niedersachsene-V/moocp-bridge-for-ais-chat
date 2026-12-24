@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'errors.dart';
 
+const _unreadable = 'moocp hat unverständlich geantwortet.';
+
 /// The moocp app's address for plugins (`/v1/…`), authorised with the plugin's
 /// key and, where needed, the token of the running call.
 class App {
@@ -150,7 +152,14 @@ class App {
             'moocp hat die Anfrage abgelehnt (HTTP ${response.statusCode}).',
           );
         }
-        return (jsonDecode(text) as Map).cast<String, dynamic>();
+        final Object? json;
+        try {
+          json = jsonDecode(text);
+        } on FormatException {
+          throw const AisException(_unreadable);
+        }
+        if (json is! Map) throw const AisException(_unreadable);
+        return json.cast<String, dynamic>();
       }
 
       return await Future.any([

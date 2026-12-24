@@ -54,6 +54,7 @@ class Plugin {
   static Future<Plugin> start({
     Duration? loginTimeout,
     Duration? stepTimeout,
+    Map<String, String> environment = const {},
   }) async {
     final ais = await FakeAis.start();
     final app = await FakeApp.start(testKey);
@@ -74,6 +75,7 @@ class Plugin {
         if (stepTimeout != null)
           'AIS_TEST_STEP_TIMEOUT_MS': '${stepTimeout.inMilliseconds}',
         'TMPDIR': tmp.path,
+        ...environment,
       },
     );
     final plugin = Plugin._(process, port, tmp, app, ais);
@@ -87,10 +89,12 @@ class Plugin {
   static Future<Plugin> connected({
     Duration? loginTimeout,
     Duration? stepTimeout,
+    Map<String, String> environment = const {},
   }) async {
     final plugin = await start(
       loginTimeout: loginTimeout,
       stepTimeout: stepTimeout,
+      environment: environment,
     );
     await plugin.initialize();
     return plugin;
@@ -139,9 +143,14 @@ class Plugin {
   static String textOf(Map<String, dynamic> result) =>
       ((result['content'] as List).single as Map)['text'] as String;
 
-  /// Cancels the request sent last, as moocp does when the AI gives up.
-  Future<void> cancelLast() =>
-      rpc('notifications/cancelled', {'requestId': _id});
+  /// The id of the request sent last.
+  int get lastId => _id;
+
+  /// Cancels a request, as moocp does when the AI gives up.
+  Future<void> cancel(int id) =>
+      rpc('notifications/cancelled', {'requestId': id});
+
+  Future<void> cancelLast() => cancel(_id);
 
   /// Sends a JSON-RPC message and returns its result.
   Future<Map<String, dynamic>> rpc(

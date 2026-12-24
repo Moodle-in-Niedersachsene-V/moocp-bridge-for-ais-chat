@@ -60,6 +60,9 @@ class Scenario {
   DateTime? shareExpires;
   final String inviteCode;
 
+  /// Percent of the running share; 100 is "Maximum".
+  int tokenLimit = 10;
+
   bool hasLinkAccess;
   bool isCommunityShared;
   bool webSearch;
@@ -147,7 +150,7 @@ extension _Pages on FakeAis {
       return response.close();
     }
     final action = request.uri.pathSegments.last;
-    if (const ['share', 'extend', 'unshare'].contains(action)) {
+    if (const ['share', 'extend', 'adjust', 'unshare'].contains(action)) {
       if (!_changeShare(s, action, data)) {
         response.statusCode = HttpStatus.internalServerError;
       } else if (action == 'extend') {
@@ -331,7 +334,7 @@ setTimeout(() => {
       'files': s.files,
       'links': s.links,
       'hydration': _hydration,
-      ..._shareData,
+      ..._shareData(s),
     }).replaceAll('<', r'\u003c');
     final area = [
       for (final (field, value) in [
@@ -366,9 +369,11 @@ $area
 $_material
 <div id="web"></div>
 <div id="speech"></div>
+<div id="share-settings" aria-busy="true">
 <button type="button" role="checkbox" data-testid="school-sharing-checkbox" aria-checked="${s.isSchoolShared}" disabled>✓</button>
 <button type="button" role="checkbox" data-testid="community-sharing-checkbox" aria-checked="${s.isCommunityShared}" disabled>✓</button>
 <button type="button" role="checkbox" aria-label="Via Link" aria-checked="${s.hasLinkAccess}" disabled>✓</button>
+</div>
 <div id="author">${s.isSchoolShared || s.hasLinkAccess ? '<input data-testid="learning-scenario-author-input" data-field="author" value="${_escape(s.author)}">' : ''}</div>
 $filters
 ${collapsible('didactic-commentary', s.didacticCommentary)}
@@ -588,9 +593,23 @@ function sharing() {
     toggle($(selector), 'aria-checked', (on) => {
       data[field] = on;
       author();
+      if (field === 'school') return saveSchool($(selector), on);
       save(field, on);
     });
   }
+  $('#share-settings').setAttribute('aria-busy', 'false');
+}
+// An action of its own after the autosave; the indicator does not show it.
+function saveSchool(box, on) {
+  const section = $('#share-settings');
+  section.setAttribute('aria-busy', 'true');
+  setTimeout(async () => {
+    const response = await fetch('/fake/save', {
+      method: 'POST', body: JSON.stringify({id: data.id, field: 'school', value: on}),
+    });
+    if (!response.ok) box.setAttribute('aria-checked', String(!on));
+    section.setAttribute('aria-busy', 'false');
+  }, 2500);
 }
 function duplicate() {
   $('[data-testid=custom-chat-duplicate-button]').addEventListener('click', () => {

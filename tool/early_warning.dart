@@ -1,4 +1,4 @@
-// Early warning (ticket #7): checks the sources of FWU-DE/ais-chat for what
+// Early warning: checks the sources of FWU-DE/ais-chat for what
 // the plugin relies on. Exit code 0: nothing found, 1: findings, 2: the check
 // could not run.
 //
@@ -83,6 +83,23 @@ const _anchors = [
     '$_ui/chip.tsx',
     r'href=\{href\}[\s\S]*<button\b',
     'Entfernen-Knopf neben dem Link',
+  ),
+  (
+    '$_customChat/custom-chat-share-section.tsx',
+    r'id="share-settings"\s+aria-busy=',
+    'Teilen-Bereich `#share-settings` mit `aria-busy`',
+  ),
+  (
+    '$_share/custom-chat-adjust-token-limit-dialog.tsx',
+    r'<DialogContent>[\s\S]*<TokenPointsLimitSelect[\s\S]*'
+        r"handleAdjustTokenLimit\(\)[\s\S]*t\('button-save'\)[\s\S]*"
+        r'</DialogContent>',
+    'Token-Limit-Dialog: letzter Knopf speichert',
+  ),
+  (
+    '$_share/custom-chat-adjust-token-limit-dialog.tsx',
+    r'if \(result\.success[^{]*\{[^}]*setOpen\(false\)',
+    'Token-Limit-Dialog schließt bei Erfolg',
   ),
   (
     '$_customChat/web-search/web-search-scope-options.tsx',

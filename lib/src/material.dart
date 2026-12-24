@@ -1,6 +1,7 @@
 // The material of a learning scenario: files from the work folder and links.
 // AIS.chat saves each one at once and without its autosave indicator, so every
 // single change is confirmed by reading the page again.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -250,9 +251,6 @@ Future<void> _confirm(
   }
 }
 
-String _quoted(String text) =>
-    "'${text.replaceAll(r'\', r'\\').replaceAll("'", r"\'")}'";
-
 /// The row of the file [name]: around its title, up to the delete button.
 String _fileButton(String name) =>
     '''
@@ -264,7 +262,7 @@ String _fileButton(String name) =>
   }
   return row?.querySelector('[aria-label="${Label.deleteFile.text}"]') ?? null;
 })([...document.querySelectorAll('span[title]')]
-  .find((span) => span.getAttribute('title') === ${_quoted(name)}))''';
+  .find((span) => span.getAttribute('title') === ${jsonEncode(name)}))''';
 
 Future<void> _upload(
   AisPage page,
@@ -283,7 +281,7 @@ Future<void> _upload(
     '!!(${_fileButton(name)})',
     seen:
         "[...document.querySelectorAll('span[title]')]"
-        ".some((span) => span.getAttribute('title') === ${_quoted(name)})",
+        ".some((span) => span.getAttribute('title') === ${jsonEncode(name)})",
     refused: 'AIS.chat hat die Datei „$name“ nicht angenommen.',
   );
 }
@@ -310,11 +308,11 @@ Future<void> _removeFile(AisPage page, String name, String step) async {
 /// The chip of the link [link].
 String _chip(String link) =>
     '[...($linkBox?.querySelectorAll(\'a[href]\') ?? [])]'
-    '.find((a) => a.getAttribute(\'href\') === ${_quoted(link)})';
+    '.find((a) => a.getAttribute(\'href\') === ${jsonEncode(link)})';
 
 Future<void> _addLink(AisPage page, String link, String step) async {
   await page.type(
-    'byLabel(${_quoted(Label.linkInput.text)})',
+    'byLabel(${jsonEncode(Label.linkInput.text)})',
     link,
     step: step,
     missing: Label.linkInput.text,

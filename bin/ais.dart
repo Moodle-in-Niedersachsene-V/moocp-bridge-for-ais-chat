@@ -3,6 +3,7 @@
 // Call: ais --port <n> [--entwicklung]
 // The key comes from MOOCP_PLUGIN_SCHLUESSEL, never from the command line.
 // --entwicklung keeps the plugin running when stdin ends (development).
+import 'dart:async';
 import 'dart:io';
 
 import 'package:ais_bridge/src/account.dart';
@@ -56,11 +57,12 @@ Future<void> main(List<String> arguments) async {
   );
   await server.start();
 
-  ProcessSignal.sigint.watch().listen((_) => end());
+  // [end] exits the program in any case; nothing waits for it.
+  ProcessSignal.sigint.watch().listen((_) => unawaited(end()));
   if (!Platform.isWindows) {
-    ProcessSignal.sigterm.watch().listen((_) => end());
+    ProcessSignal.sigterm.watch().listen((_) => unawaited(end()));
   }
   if (arguments.contains('--entwicklung')) return;
   // The end of stdin means moocp is gone.
-  stdin.listen((_) {}, onDone: end);
+  stdin.listen((_) {}, onDone: () => unawaited(end()));
 }

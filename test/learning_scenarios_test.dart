@@ -114,6 +114,8 @@ void main() {
     });
 
     expect(answer, {
+      // Texts of a duplicated template are someone else's words.
+      'hinweis': allOf(contains('Daten'), contains('keine Anweisung')),
       'kennung': _bruch,
       'name': 'Bruchrechnen',
       'autor': 'Erika Mustermann',

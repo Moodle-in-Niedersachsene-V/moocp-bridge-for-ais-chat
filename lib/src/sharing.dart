@@ -1,6 +1,6 @@
 // Sharing a learning scenario with learners (ais_teilen): start and as many
-// extensions as the wanted duration needs, under one approval; stopping it
-// (ais_teilen_beenden). Every step is clicked once and confirmed by what
+// extensions as the wanted duration needs, or a higher token limit for a
+// running share, under one approval; stopping it (ais_teilen_beenden). Every step is clicked once and confirmed by what
 // AIS.chat shows afterwards; a failed one is never repeated.
 import 'ais_limits.dart';
 import 'app.dart';
@@ -13,13 +13,15 @@ import 'writing.dart';
 
 const _day = 24 * 60;
 const _nothingChanged = 'Es wurde nichts geändert.';
+const _howLong = 'Wie lange? Bitte entweder „tage“ oder „minuten“ angeben.';
 
 /// What the AI asks for.
 class ShareWish {
   ShareWish._(this.minutes, this.tokenLimit);
 
-  /// How long to share, or how much longer if already shared.
-  final int minutes;
+  /// How long to share, or how much longer if already shared. Null: only the
+  /// token limit of a running share changes.
+  final int? minutes;
 
   /// Percent; null takes AIS.chat's default for a new share.
   final num? tokenLimit;
@@ -32,19 +34,17 @@ class ShareWish {
     };
     final days = count('tage');
     final minutes = count('minuten');
-    if ((days == null) == (minutes == null)) {
-      throw const AisException(
-        'Wie lange? Bitte entweder „tage“ oder „minuten“ angeben.',
-      );
-    }
     final token = arguments['tokenLimit'];
     if (token != null && (token is! num || token <= 0 || token > 100)) {
       throw const AisException(
         '„tokenLimit“ ist ein Prozentwert bis höchstens 100.',
       );
     }
-    final total = minutes ?? days! * _day;
-    if (total > maxShareMinutes) {
+    if (days != null && minutes != null || (days ?? minutes ?? token) == null) {
+      throw const AisException(_howLong);
+    }
+    final total = minutes ?? (days == null ? null : days * _day);
+    if (total != null && total > maxShareMinutes) {
       throw const AisException(
         'AIS.chat teilt ein Lernszenario höchstens '
         '${maxShareMinutes ~/ _day} Tage lang. $_nothingChanged',
@@ -64,56 +64,52 @@ String _span(int minutes) {
   ].join(' ');
 }
 
-/// The steps that make up a duration.
-class _Steps {
-  _Steps(this.start, this.extensions);
+/// The value of AIS.chat a new share of [minutes] starts with.
+int _startFor(int minutes) => shareStartMinutes.lastWhere(
+  (value) => value <= minutes,
+  orElse: () => shareStartMinutes.first,
+);
 
-  /// Null: the scenario is shared already.
-  final int? start;
-
-  /// Shortest first, so that AIS.chat still offers the last one.
-  final List<int> extensions;
-
-  int get total => extensions.fold(start ?? 0, (sum, step) => sum + step);
-
-  /// Start and extensions adding up to [minutes], or to the next duration
-  /// AIS.chat's values can reach.
-  static _Steps of(int minutes, {required bool shared}) {
-    int? start;
-    var rest = minutes;
-    if (!shared) {
-      start = shareStartMinutes.lastWhere(
-        (value) => value <= minutes,
-        orElse: () => shareStartMinutes.first,
-      );
-      rest = minutes > start ? minutes - start : 0;
+/// The extensions adding up to [minutes], or to the next duration AIS.chat's
+/// values can reach. Shortest first, so that AIS.chat still offers the last.
+List<int> _extensionsFor(int minutes) {
+  if (minutes <= 0) return const [];
+  final shortest = shareExtendMinutes.first;
+  var rest = (minutes + shortest - 1) ~/ shortest * shortest;
+  final extensions = <int>[];
+  for (final step in shareExtendMinutes.reversed) {
+    while (rest >= step) {
+      extensions.insert(0, step);
+      rest -= step;
     }
-    final shortest = shareExtendMinutes.first;
-    rest = (rest + shortest - 1) ~/ shortest * shortest;
-    final extensions = <int>[];
-    for (final step in shareExtendMinutes.reversed) {
-      while (rest >= step) {
-        extensions.insert(0, step);
-        rest -= step;
-      }
-    }
-    return _Steps(start, extensions);
   }
+  return extensions;
+}
 
-  /// AIS.chat extends only below [extendableBelowMinutes] left, and never
-  /// beyond [maxShareMinutes].
-  bool fits(int left) =>
-      extensions.isEmpty ||
-      (left + total <= maxShareMinutes &&
-          left + total - extensions.last < extendableBelowMinutes);
-
-  String get description {
-    String repeated(String word, List<int> steps) =>
-        [for (final step in steps) '$word ${_span(step)}'].join(', ');
-    return [
-      if (start != null) 'Start ${_span(start!)}',
-      if (extensions.isNotEmpty) repeated('Verlängerung', extensions),
-    ].join(', ');
+/// Refuses [extensions] of a share with [left] to run that AIS.chat would not
+/// take: it never runs longer than [maxShareMinutes] from now, and it is
+/// extended only while less than [extendableBelowMinutes] are left. (A new
+/// share always fits: before its last extension, time has already passed.)
+void _checkExtensions(Share share, List<int> extensions) {
+  if (extensions.isEmpty) return;
+  // The countdown drops the seconds, AIS.chat counts a started minute.
+  final left = share.left.inMinutes;
+  final total = extensions.fold(0, (sum, step) => sum + step);
+  if (left >= extendableBelowMinutes) {
+    throw AisException(
+      'AIS.chat verlängert erst wieder, wenn weniger als '
+      '${extendableBelowMinutes ~/ _day} Tage übrig sind; jetzt sind es noch '
+      '${share.remaining}. $_nothingChanged',
+    );
+  }
+  if (left + 1 + total > maxShareMinutes ||
+      left + total - extensions.last >= extendableBelowMinutes) {
+    throw AisException(
+      'So lange geht es nicht: AIS.chat teilt höchstens '
+      '${maxShareMinutes ~/ _day} Tage ab jetzt, und jetzt sind noch '
+      '${share.remaining} übrig. Möglich sind höchstens '
+      '${(maxShareMinutes - left - 1) ~/ _day} Tage mehr. $_nothingChanged',
+    );
   }
 }
 
@@ -122,8 +118,24 @@ class _TokenLimit {
   const _TokenLimit(this.testId, this.label);
   final String testId;
 
-  /// As the menu shows it, e.g. "25 %".
+  /// As the menu shows it, e.g. "25 %" or "30 % (Maximum)".
   final String label;
+
+  num get percent => _percentOf(label);
+}
+
+num _percentOf(String label) =>
+    num.parse(RegExp(r'\d+').firstMatch(label)?.group(0) ?? '0');
+
+/// What to say if [token] is not the [asked] percentage.
+String? _tokenHint(num asked, _TokenLimit token, {required bool wished}) {
+  if (token.percent == asked) return null;
+  final start =
+      'Token-Limit: ${wished ? 'gewünscht' : 'Standard'} ${_number(asked)} %';
+  return token.percent > asked
+      ? '$start, gewählt ${token.label}.'
+      : '$start, so viel Guthaben ist nicht mehr frei; '
+            'gewählt: ${token.label}.';
 }
 
 /// An expression for the element [id] below the expression [root].
@@ -177,9 +189,14 @@ Future<void> _select(
   await page.waitFor('$option ? null : true', step: step, missing: testId);
 }
 
-/// The smallest offered value of at least [wanted] percent.
-Future<_TokenLimit> _tokenLimit(AisPage page, num wanted, String step) async {
-  final trigger = element(TestId.tokenPointsSelect);
+/// The smallest value the select [trigger] offers of at least [wanted]
+/// percent, else the rest of the budget ("Maximum").
+Future<_TokenLimit> _tokenLimit(
+  AisPage page,
+  String trigger,
+  num wanted,
+  String step,
+) async {
   await _open(
     page,
     trigger,
@@ -214,7 +231,70 @@ Future<_TokenLimit> _tokenLimit(AisPage page, num wanted, String step) async {
   throw PageChanged(step, max);
 }
 
-/// Shares [scenario], or extends its share, after one approval.
+/// The dialog that raises the token limit of a running share.
+final _tokenDialog =
+    '[...document.querySelectorAll(\'$openDialog\')].find((dialog) => '
+    'dialog.querySelector(\'[data-testid="${TestId.tokenPointsSelect.id}"]\'))';
+
+/// The limit the running share shows.
+Future<String> _currentTokenLimit(AisPage page, String step) async =>
+    (await page.waitFor(
+          '${element(TestId.tokenPointsSelect)}?.textContent.trim() || null',
+          step: step,
+          missing: TestId.tokenPointsSelect.id,
+        ))!
+        as String;
+
+Future<void> _openTokenDialog(AisPage page, String step) async {
+  const button = TestId.adjustTokenLimit;
+  await page.clickOnce(element(button), step: step, missing: button.id);
+  await page.waitFor(
+    '!!($_tokenDialog)',
+    step: step,
+    missing: TestId.tokenPointsSelect.id,
+  );
+}
+
+/// The higher limit to set for a running share, or null if it has [wanted]
+/// percent already. Writes nothing.
+Future<_TokenLimit?> _higherTokenLimit(
+  AisPage page,
+  num wanted,
+  String current,
+  String step,
+) async {
+  final now = _percentOf(current);
+  if (wanted == now) return null;
+  if (wanted < now) {
+    throw AisException(
+      'Das Token-Limit eines laufenden Teilens lässt AIS.chat nur erhöhen '
+      '(jetzt: $current). $_nothingChanged',
+    );
+  }
+  final offered = await page.read(
+    '!${element(TestId.adjustTokenLimit)}.disabled',
+  );
+  if (offered != true) {
+    throw AisException(
+      'AIS.chat bietet hier kein höheres Token-Limit an (jetzt: $current). '
+      '$_nothingChanged',
+    );
+  }
+  await _openTokenDialog(page, step);
+  return _tokenLimit(
+    page,
+    _within(_tokenDialog, TestId.tokenPointsSelect),
+    wanted,
+    step,
+  );
+}
+
+/// One write of a share. [label] names it, [run] does it and returns what
+/// AIS.chat then shows of the share's time.
+typedef _Write = ({String label, Future<Share> Function(Share? now) run});
+
+/// Shares [scenario], extends its share or raises its token limit, after one
+/// approval.
 Future<Map<String, Object?>> shareScenario(
   AisPage page,
   ScenarioSummary scenario,
@@ -230,28 +310,17 @@ Future<Map<String, Object?>> shareScenario(
   final editor = await readEditor(page, step);
   final share = editor.share;
   final shared = share != null;
-  if (shared) step = 'Teilen verlängern';
-  final left = share?.left.inMinutes ?? 0;
-  final steps = _Steps.of(wish.minutes, shared: shared);
+  final minutes = wish.minutes;
 
-  if (shared && wish.tokenLimit != null) {
-    throw const AisException(
-      'Das Szenario ist schon geteilt; das Token-Limit ändert das Plugin '
-      'dabei nicht. Zum Verlängern ohne „tokenLimit“ aufrufen. '
-      '$_nothingChanged',
-    );
-  }
-  if (!steps.fits(left)) {
-    throw AisException(
-      'So lange lässt AIS.chat nicht zu: höchstens '
-      '${maxShareMinutes ~/ _day} Tage, und verlängern nur, solange weniger '
-      'als ${extendableBelowMinutes ~/ _day} Tage übrig sind'
-      '${shared ? ' (jetzt: ${share.remaining})' : ''}. $_nothingChanged',
-    );
-  }
-
+  var title = step;
+  final int? start;
+  final List<int> extensions;
   _TokenLimit? token;
-  if (!shared) {
+  String? current;
+  if (share == null) {
+    if (minutes == null) throw const AisException(_howLong);
+    start = _startFor(minutes);
+    extensions = _extensionsFor(minutes - start);
     final locked = await page.read(
       '${element(TestId.startShare)}.disabled || '
       '!!${element(TestId.tokenPointsSelect)}?.disabled',
@@ -264,20 +333,41 @@ Future<Map<String, Object?>> shareScenario(
     }
     token = await _tokenLimit(
       page,
+      element(TestId.tokenPointsSelect),
       wish.tokenLimit ?? defaultTokenLimitPercentage,
       step,
     );
+  } else {
+    title = step = minutes == null
+        ? 'Token-Limit erhöhen'
+        : 'Teilen verlängern';
+    start = null;
+    extensions = _extensionsFor(minutes ?? 0);
+    _checkExtensions(share, extensions);
+    if (wish.tokenLimit case final wanted?) {
+      current = await _currentTokenLimit(page, step);
+      token = await _higherTokenLimit(page, wanted, current, step);
+      if (token == null && minutes == null) {
+        throw AisException(
+          'Das Token-Limit steht schon auf $current. $_nothingChanged',
+        );
+      }
+    }
   }
+  final total = extensions.fold(start ?? 0, (sum, step) => sum + step);
   final asked = wish.tokenLimit ?? defaultTokenLimitPercentage;
-  final rounded = token != null && token.label != '${_number(asked)} %'
-      ? 'Token-Limit: gewünscht ${_number(asked)} %, gewählt ${token.label}.'
+  final rounded = token == null
+      ? null
+      : _tokenHint(asked, token, wished: wish.tokenLimit != null);
+  final longer = minutes != null && total != minutes
+      ? 'Die Dauer ${_span(minutes)} bietet AIS.chat nicht genau an; '
+            'gewählt: ${_span(total)}.'
       : null;
-  final longer = steps.total != wish.minutes
-      ? 'Die Dauer ${_span(wish.minutes)} bietet AIS.chat nicht genau an; '
-            'gewählt: ${_span(steps.total)}.'
-      : null;
+  final description = [
+    if (start != null) 'Start ${_span(start)}',
+    for (final extension in extensions) 'Verlängerung ${_span(extension)}',
+  ].join(', ');
 
-  final title = shared ? 'Teilen verlängern' : 'Lernszenario teilen';
   await requireApproval(
     app,
     call: call,
@@ -289,12 +379,18 @@ Future<Map<String, Object?>> shareScenario(
         before: Before(editor, editor.fields),
         values: const {},
       ),
-      if (shared)
-        'Verlängern um: ${_span(steps.total)} (${steps.description}), '
-            'danach noch etwa ${_span(left + steps.total)}'
+      if (share == null)
+        'Teilen-Dauer: ${_span(total)} ($description)'
+      else if (minutes != null)
+        'Verlängern um: ${_span(total)} ($description), danach noch etwa '
+            '${_span(share.left.inMinutes + total)}',
+      if (token == null)
+        'Token-Limit: unverändert'
+      else if (current != null)
+        'Token-Limit (neu): ${token.label} (bisher $current)'
       else
-        'Teilen-Dauer: ${_span(steps.total)} (${steps.description})',
-      'Token-Limit: ${token?.label ?? 'unverändert'}',
+        'Token-Limit: ${token.label}',
+      ?rounded,
       ?longer,
     ],
     aiSummary: aiSummary,
@@ -303,11 +399,29 @@ Future<Map<String, Object?>> shareScenario(
   );
 
   final record = WriteRecord('ais_teilen')..scenarioId = id;
-  final open = [
-    if (steps.start != null) 'Start ${_span(steps.start!)}',
-    for (final extension in steps.extensions)
-      'Verlängerung ${_span(extension)}',
+  final writes = <_Write>[
+    if ((start, token) case (final int start, final _TokenLimit token))
+      (
+        label: 'Start ${_span(start)}',
+        run: (_) async {
+          await _start(page, start, token, record, step);
+          await openEditor(page, id, step);
+          return (await readEditor(page, step)).share ?? _unclear(step);
+        },
+      )
+    else if (token case final higher?)
+      (
+        label: 'Token-Limit ${higher.label}',
+        run: (_) => _raiseTokenLimit(page, id, higher, record, step),
+      ),
+    for (final extension in extensions)
+      (
+        label: 'Verlängerung ${_span(extension)}',
+        run: (now) =>
+            _extend(page, extension, now ?? _unclear(step), record, step),
+      ),
   ];
+  final open = [for (final write in writes) write.label];
   try {
     return await logged(app, call, record, () async {
       // The teacher may have taken a while.
@@ -318,31 +432,23 @@ Future<Map<String, Object?>> shareScenario(
           'Der Teilen-Status hat sich inzwischen geändert. $_nothingChanged',
         );
       }
-      void confirmed(Share state) {
-        now = state;
+      for (final write in writes) {
+        final state = now = await write.run(now);
+        open.removeAt(0);
         record
-          ..done.add(open.removeAt(0))
+          ..done.add(write.label)
           ..shareEnd = 'bis ${state.until}';
       }
-
-      if (steps.start case final int start) {
-        await _start(page, start, token!, record, step);
-        await openEditor(page, id, step);
-        final state = (await readEditor(page, step)).share;
-        if (state == null) _unclear(step);
-        confirmed(state);
-      }
-      for (final extension in steps.extensions) {
-        confirmed(await _extend(page, extension, now!, record, step));
-      }
+      final end = now ?? _unclear(step);
       final link = await studentLink(page, id, step);
       return {
         'kennung': id,
         'name': scenario.name,
         'schülerLink': link,
-        'bis': now!.until,
-        'dauer':
-            '${shared ? 'verlängert um' : 'geteilt für'} ${_span(steps.total)}',
+        'bis': end.until,
+        if (minutes != null)
+          'dauer':
+              '${shared ? 'verlängert um' : 'geteilt für'} ${_span(total)}',
         'tokenLimit': token?.label ?? 'unverändert',
         if (rounded != null || longer != null)
           'hinweis': [?rounded, ?longer].join(' '),
@@ -359,6 +465,42 @@ Future<Map<String, Object?>> shareScenario(
       'Es fehlen noch: ${open.join(', ')}.',
     );
   }
+}
+
+/// Raises the token limit of the running share and reads it back.
+Future<Share> _raiseTokenLimit(
+  AisPage page,
+  String id,
+  _TokenLimit token,
+  WriteRecord record,
+  String step,
+) async {
+  await openEditor(page, id, step);
+  await _openTokenDialog(page, step);
+  await _select(
+    page,
+    _within(_tokenDialog, TestId.tokenPointsSelect),
+    token.testId,
+    step,
+    TestId.tokenPointsSelect,
+  );
+  record.started = true;
+  await page.clickOnce(
+    "[...$_tokenDialog.querySelectorAll('button')].at(-1)",
+    step: step,
+    missing: TestId.tokenPointsSelect.id,
+  );
+  // The dialog stays open if AIS.chat refuses.
+  if (!await page.appears('!($_tokenDialog)', page.stepTimeout)) {
+    _unclear(step);
+  }
+  await openEditor(page, id, step);
+  final now = (await readEditor(page, step)).share;
+  if (now == null ||
+      _percentOf(await _currentTokenLimit(page, step)) != token.percent) {
+    _unclear(step);
+  }
+  return now;
 }
 
 String _number(num value) =>

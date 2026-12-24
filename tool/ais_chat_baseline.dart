@@ -3,7 +3,6 @@
 // whether the plugin needs it. What the plugin uses is in lib/src/testids.dart.
 const knownTestIds = {
   'add-prompt-suggestion-*-button',
-  'adjust-token-limit-button',
   'ai-badge',
   'ai-text-label',
   'autosave-saved',

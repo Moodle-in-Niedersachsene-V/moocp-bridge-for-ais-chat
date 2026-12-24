@@ -20,7 +20,10 @@ extension _Sharing on FakeAis {
           '${used || sharingLocked ? 'disabled' : ''}>Starten</button></div>';
     }
     return '<div id="share">'
-        '${select('token-points-select', '10 %', disabled: true)}'
+        '${select('token-points-select', _tokenLabel(s), disabled: true)}'
+        '<button type="button" data-testid="adjust-token-limit-button" '
+        '${_higherTokenValues(s).isEmpty && !_higherMaximum(s) ? 'disabled' : ''}>'
+        'Limit anpassen</button>'
         '${select('usage-time-select', '45 Minuten', disabled: true)}'
         '${_countdown(s)}'
         '<button type="button" data-testid="add-additional-time-button" '
@@ -31,15 +34,33 @@ extension _Sharing on FakeAis {
         '</div>';
   }
 
-  Map<String, Object> get _shareData => {
-    'tokenValues': [
-      for (final value in [1, 5, 10, 25, 50, 100])
-        if (value < 100 - usedBudgetPercent) value,
-    ],
+  List<int> get _tokenValues => [
+    for (final value in [1, 5, 10, 25, 50, 100])
+      if (value < 100 - usedBudgetPercent) value,
+  ];
+
+  /// A limit that is no longer selectable shows as "Maximum".
+  String _tokenLabel(Scenario s) => _tokenValues.contains(s.tokenLimit)
+      ? '${s.tokenLimit} %'
+      : '${100 - usedBudgetPercent} % (Maximum)';
+
+  List<int> _higherTokenValues(Scenario s) => [
+    for (final value in _tokenValues)
+      if (value > s.tokenLimit) value,
+  ];
+
+  bool _higherMaximum(Scenario s) =>
+      _tokenValues.contains(s.tokenLimit) &&
+      100 - usedBudgetPercent > s.tokenLimit;
+
+  Map<String, Object> _shareData(Scenario s) => {
+    'tokenValues': _tokenValues,
+    'higherTokenValues': _higherTokenValues(s),
     'maxPercent': 100 - usedBudgetPercent,
   };
 
-  /// `share`, `extend` or `unshare`; false refuses, as a failed action does.
+  /// `share`, `extend`, `adjust` or `unshare`; false refuses, as a failed
+  /// action does.
   bool _changeShare(Scenario s, String action, Map<dynamic, dynamic> data) {
     if (failingFields.contains(action)) return false;
     final minutes = data['minutes'] as int? ?? 0;
@@ -49,7 +70,13 @@ extension _Sharing on FakeAis {
           return false;
         }
         s.shareExpires = DateTime.now().add(Duration(minutes: minutes));
+        s.tokenLimit = data['token'] == -1 ? 100 : data['token'] as int;
         writes.add('${s.id} share $minutes ${data['token']}');
+      case 'adjust':
+        final token = data['token'] == -1 ? 100 : data['token'] as int;
+        if (token <= s.tokenLimit) return false;
+        s.tokenLimit = token;
+        writes.add('${s.id} adjust ${data['token']}');
       case 'extend':
         if (extensionsBeforeFailure == 0) return false;
         if (extensionsBeforeFailure != null) {
@@ -115,6 +142,19 @@ function shareSection() {
     });
     return;
   }
+  $('[data-testid=adjust-token-limit-button]', root).addEventListener('click', () => {
+    if ($('[role=dialog]')) return;
+    let token = data.higherTokenValues[0] ?? -1;
+    const dialog = dialogBox('<button type="button" role="combobox" data-testid="token-points-select"><span></span></button>' +
+      '<button type="button">Abbrechen</button><button type="button">Speichern</button>');
+    const options = data.higherTokenValues.map((v) => ['token-points-option-' + v, v + ' %', v]);
+    options.push(['token-points-option-max', data.maxPercent + ' % (Maximum)', -1]);
+    choice($('[data-testid=token-points-select]', dialog), options, (v) => token = v);
+    dialog.lastElementChild.addEventListener('click', async () => {
+      const response = await post('adjust', {token});
+      if (response.ok) dialog.remove();
+    });
+  });
   $('[data-testid=add-additional-time-button]', root).addEventListener('click', () => {
     if ($('[role=dialog]')) return;
     let time = 45;

@@ -62,6 +62,9 @@ class FakeApp {
     if (workFolder.existsSync()) await workFolder.delete(recursive: true);
   }
 
+  /// Paths the app answers with broken JSON.
+  final broken = <String>{};
+
   Future<void> _handle(HttpRequest request) async {
     final body = await utf8.decoder.bind(request).join();
     final path = request.uri.path;
@@ -77,6 +80,10 @@ class FakeApp {
     if (request.headers.value(HttpHeaders.authorizationHeader) !=
         'Bearer $_key') {
       return answer({'fehler': 'key'}, HttpStatus.unauthorized);
+    }
+    if (broken.contains(path)) {
+      request.response.write('<html>');
+      return request.response.close();
     }
     final data = (jsonDecode(body) as Map).cast<String, dynamic>();
     switch (path) {

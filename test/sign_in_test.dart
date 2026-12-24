@@ -1,8 +1,60 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:test/test.dart';
 
 import 'support/harness.dart';
 
+/// A browser under the name the plugin looks for first. It runs the installed
+/// one and keeps a copy of each profile as the browser left it on disk, before
+/// the plugin deletes it.
+Future<({Map<String, String> environment, Directory kept})>
+_keepingBrowser() async {
+  final folder = await Directory.systemTemp.createTemp('ais-keep-');
+  addTearDown(() => folder.delete(recursive: true));
+  final real = Process.runSync('/bin/sh', [
+    '-c',
+    'for n in microsoft-edge microsoft-edge-stable google-chrome '
+        'google-chrome-stable chromium chromium-browser; do '
+        'command -v "\$n" && break; done',
+  ]).stdout.toString().trim();
+  final wrapper = File('${folder.path}/microsoft-edge')
+    ..writeAsStringSync('''
+#!/bin/sh
+for a in "\$@"; do
+  case "\$a" in --user-data-dir=*) dir="\${a#--user-data-dir=}" ;; esac
+done
+"$real" "\$@"
+rm -f "\$dir/cdp-in" "\$dir/cdp-out"
+cp -R "\$dir" "${folder.path}/kept/\$\$"
+''');
+  Process.runSync('chmod', ['+x', wrapper.path]);
+  final kept = await Directory('${folder.path}/kept').create();
+  return (
+    environment: {'PATH': '${folder.path}:${Platform.environment['PATH']}'},
+    kept: kept,
+  );
+}
+
 void main() {
+  test('the session cookie never reaches the disk', testOn: 'linux', () async {
+    final (:environment, :kept) = await _keepingBrowser();
+    final plugin = await Plugin.connected(environment: environment);
+
+    await plugin.answer('ais_lernszenarien');
+    await plugin.expectNoBrowserLeft();
+
+    // The sign-in and the page call.
+    expect(kept.listSync(), hasLength(2));
+    final found = [
+      for (final file in kept.listSync(recursive: true).whereType<File>())
+        for (final needle in ['geheimes-testtoken', sessionCookie])
+          if (latin1.decode(file.readAsBytesSync()).contains(needle))
+            '$needle in ${file.path.substring(kept.path.length)}',
+    ];
+    expect(found, isEmpty);
+  });
+
   test('the teacher signs in and the plugin reports until when', () async {
     final plugin = await Plugin.connected();
 
@@ -158,13 +210,54 @@ void main() {
     await plugin.expectNoBrowserLeft();
   });
 
-  test('a second sign-in does not open a second window', () async {
-    final plugin = await waitingForTheTeacher();
+  test('a second call waits for the running sign-in', () async {
+    final plugin = await Plugin.connected();
 
-    final result = await plugin.action('anmelden');
+    // As an AI that calls two tools at once.
+    final results = await Future.wait([
+      plugin.tool('ais_lernszenarien'),
+      plugin.tool('ais_lernszenarien'),
+    ]);
 
-    expect(result['text'], 'Es läuft schon eine Anmeldung.');
+    for (final result in results) {
+      expect(result['isError'], isNot(true), reason: '$result');
+    }
+    expect(plugin.app.hints, hasLength(1));
     expect(plugin.ais.loginPageVisits, 1);
+    await plugin.expectNoBrowserLeft();
+  });
+
+  test('if that sign-in fails, the waiting call says why, too', () async {
+    final plugin = await Plugin.connected(
+      loginTimeout: const Duration(seconds: 5),
+    );
+    plugin.ais.teacher = Teacher.waits;
+
+    final results = await Future.wait([
+      plugin.action('anmelden'),
+      plugin.action('anmelden'),
+    ]);
+
+    for (final result in results) {
+      expect(result['text'], contains('nicht rechtzeitig angemeldet'));
+    }
+    expect(plugin.app.hints, hasLength(1));
+    expect(plugin.ais.loginPageVisits, 1);
+  });
+
+  test('a waiting call signs in itself if the first is given up', () async {
+    final plugin = await waitingForTheTeacher();
+    final second = plugin.action('anmelden');
+    // The id of the first call: the harness numbers its requests.
+    final first = plugin.lastId - 1;
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    plugin.ais.teacher = Teacher.signsIn;
+
+    await plugin.cancel(first);
+
+    expect((await second)['text'], startsWith('Angemeldet'));
+    expect(plugin.app.hints, hasLength(2));
+    await plugin.expectNoBrowserLeft();
   });
 
   test('when moocp ends, window and profile disappear', () async {

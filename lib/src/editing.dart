@@ -56,7 +56,7 @@ Future<(Before, Map<String, Object>)> plan(
     final locked = await page.read('$linkSharingBox.disabled === true');
     if (locked == true && !ofCopy) {
       throw const AisException(
-        'Die Freigabe-Einstellungen sind gesperrt (Community-Vorlage oder '
+        'Die Teilen-Einstellungen sind gesperrt (Community-Vorlage oder '
         'gesperrtes Szenario). Es wurde nichts geändert.',
       );
     }
@@ -119,7 +119,9 @@ Future<(Before, Map<String, Object>)> plan(
   }
 
   wanted.removeWhere((field, value) => _same(fields[field], value));
-  return (Before(editor, fields), wanted);
+  // Nor does a copy take over the running share of its template.
+  final shown = ofCopy ? EditorState(editor.fields, null) : editor;
+  return (Before(shown, fields), wanted);
 }
 
 bool _same(Object? now, Object value) => value is List
@@ -337,7 +339,7 @@ ${menuOptions(id)}.map((item, index) => [index, $optionLabel(item),
 
   await field(
     'mitSchuleGeteilt',
-    () => _switch(
+    () => _share(
       page,
       element(TestId.schoolSharing),
       values['mitSchuleGeteilt']! as bool,
@@ -347,7 +349,7 @@ ${menuOptions(id)}.map((item, index) => [index, $optionLabel(item),
   );
   await field(
     'linkZugang',
-    () => _switch(
+    () => _share(
       page,
       linkSharingBox,
       values['linkZugang']! as bool,
@@ -419,6 +421,31 @@ Future<void> _switch(
   );
 });
 
+/// A sharing checkbox. AIS.chat saves it apart from the autosave (the school
+/// with an action of its own) and takes the check back if that fails.
+Future<void> _share(
+  AisPage page,
+  String target,
+  bool on,
+  String missing,
+  String step,
+) async {
+  await _switch(page, target, on, missing, step);
+  await page.waitFor(
+    "document.querySelector('$shareSettings')?.getAttribute('aria-busy') "
+    "=== 'false' ? true : null",
+    step: step,
+    missing: shareSettings,
+  );
+  await _waitSaved(page, step);
+  final kept = await page.read("($target)?.getAttribute('aria-checked')");
+  if (kept != '$on') {
+    throw AisException(
+      'AIS.chat hat die Änderung nicht gespeichert (Schritt „$step“).',
+    );
+  }
+}
+
 Future<void> _choose(AisPage page, TestId id, String value, String step) async {
   await _openSelect(page, id, step);
   final options =
@@ -461,7 +488,7 @@ Future<void> _sites(AisPage page, List<String> wanted, String step) async {
       page,
       step,
       () => page.clickOnce(
-        'byLabel(${_quoted(label)})',
+        'byLabel(${jsonEncode(label)})',
         step: step,
         missing: label,
       ),
@@ -469,7 +496,7 @@ Future<void> _sites(AisPage page, List<String> wanted, String step) async {
   }
   for (final site in wanted.where((s) => !now.contains(s))) {
     await page.type(
-      'byLabel(${_quoted(Label.websiteInput.text)})',
+      'byLabel(${jsonEncode(Label.websiteInput.text)})',
       site,
       step: step,
       missing: Label.websiteInput.text,
@@ -477,8 +504,6 @@ Future<void> _sites(AisPage page, List<String> wanted, String step) async {
     await _saving(page, step, page.pressEnter);
   }
 }
-
-String _quoted(String text) => "'${text.replaceAll("'", r"\'")}'";
 
 /// The picture goes through the crop dialog, which starts with a centred
 /// square.
@@ -517,7 +542,7 @@ Future<void> _upload(AisPage page, String path, String step) async {
   );
   // The dialog also closes when the upload failed.
   final changed = await page.appears(
-    '$image !== ${_quoted('$before')} && $image !== ""',
+    '$image !== ${jsonEncode('$before')} && $image !== ""',
     page.stepTimeout,
   );
   if (!changed) {

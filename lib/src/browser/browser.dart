@@ -1,5 +1,6 @@
 // An installed Edge, Chrome or Chromium with a throwaway profile, driven over
-// the CDP pipe. The sign-in uses it with a window; later the page control uses
+// the CDP pipe. Its one page has an in-memory context, so cookies stay off the
+// disk. The sign-in uses it with a window; later the page control uses
 // it headless.
 //
 // Search order and switches follow moocp (lib/plattform/browser_art.dart and
@@ -139,22 +140,12 @@ class Browser {
     final pipe = _pipe = CdpPipe(process.input, process.send);
     unawaited(pipe.ended.then((_) => _gone()));
 
-    // The page appears shortly after the start.
-    final deadline = DateTime.now().add(const Duration(seconds: 15));
-    Map<Object?, Object?>? page;
-    while (page == null) {
-      final targets = await pipe.send('Target.getTargets');
-      page = (targets['targetInfos'] as List)
-          .cast<Map<Object?, Object?>>()
-          .where((t) => t['type'] == 'page')
-          .firstOrNull;
-      if (page != null) break;
-      if (DateTime.now().isAfter(deadline)) {
-        throw const AisException('Der Browser zeigt keine Seite.');
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
-    _target = '${page['targetId']}';
+    // The page lives in a browser context of its own, which keeps cookies and
+    // all other storage in memory: nothing of it reaches the profile on disk.
+    final context = await pipe.send('Target.createBrowserContext');
+    _target =
+        '${(await pipe.send('Target.createTarget', {'url': 'about:blank', 'browserContextId': context['browserContextId'], 'newWindow': true}))['targetId']}';
+    await _closeFirstPage(pipe);
     final attached = await pipe.send('Target.attachToTarget', {
       'targetId': _target,
       'flatten': true,
@@ -176,6 +167,27 @@ class Browser {
     });
     await pipe.send('Target.setDiscoverTargets', {'discover': true});
     await _send('Page.enable');
+  }
+
+  /// Closes the page of the default context, which would store on disk. It
+  /// appears shortly after the start.
+  Future<void> _closeFirstPage(CdpPipe pipe) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 15));
+    while (true) {
+      final targets = await pipe.send('Target.getTargets');
+      final first = (targets['targetInfos'] as List)
+          .cast<Map<Object?, Object?>>()
+          .where((t) => t['type'] == 'page' && t['targetId'] != _target)
+          .firstOrNull;
+      if (first != null) {
+        await pipe.send('Target.closeTarget', {'targetId': first['targetId']});
+        return;
+      }
+      if (DateTime.now().isAfter(deadline)) {
+        throw const AisException('Der Browser zeigt keine Seite.');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
   }
 
   void _gone() {

@@ -93,18 +93,39 @@ void main() {
     expect(plugin.app.approvals, hasLength(1));
   });
 
+  test('shares for the longest AIS.chat allows, exactly 130 days', () async {
+    final plugin = await _withScenario();
+
+    await plugin.answer('ais_teilen', {'szenario': _id, 'tage': 130});
+
+    expect(_minutesLeft(plugin), 130 * 1440);
+  });
+
+  test('says how much longer a running share can get', () async {
+    final plugin = await _withScenario(
+      _planets(
+        shareExpires: DateTime.now().add(const Duration(days: 40, hours: 1)),
+      ),
+    );
+
+    final result = await plugin.tool('ais_teilen', {
+      'szenario': _id,
+      'tage': 90,
+    });
+
+    expect(result['isError'], true);
+    final text = Plugin.textOf(result);
+    expect(text, contains('Möglich sind höchstens 89 Tage mehr'));
+    expect(text, isNot(contains('weniger als 100 Tage')));
+    expect(plugin.ais.writes, isEmpty);
+    await plugin.answer('ais_teilen', {'szenario': _id, 'tage': 89});
+    expect(_minutesLeft(plugin), 129 * 1440 + 60);
+  });
+
   test('only extends a scenario that is shared already', () async {
     final plugin = await _withScenario(
       _planets(shareExpires: DateTime.now().add(const Duration(days: 2))),
     );
-
-    final refused = await plugin.tool('ais_teilen', {
-      'szenario': _id,
-      'tage': 4,
-      'tokenLimit': 25,
-    });
-    expect(Plugin.textOf(refused), contains('Token-Limit'));
-    expect(plugin.ais.writes, isEmpty);
 
     final answer = await plugin.answer('ais_teilen', {
       'szenario': _id,
@@ -176,6 +197,90 @@ void main() {
 
     expect(plugin.ais.writes, ['$_id share 1440 -1']);
     expect(answer['tokenLimit'], '30 % (Maximum)');
+    expect(
+      answer['hinweis'],
+      'Token-Limit: gewünscht 40 %, so viel Guthaben ist nicht mehr frei; '
+      'gewählt: 30 % (Maximum).',
+    );
+  });
+
+  test('says nothing about rounding if the wish is met', () async {
+    final plugin = await _withScenario();
+
+    final answer = await plugin.answer('ais_teilen', {
+      'szenario': _id,
+      'tage': 1,
+      'tokenLimit': 100,
+    });
+
+    expect(answer['tokenLimit'], '100 % (Maximum)');
+    expect(answer, isNot(contains('hinweis')));
+  });
+
+  /// Shared for two more days with a token limit of 10 %.
+  Future<Plugin> shared() => _withScenario(
+    _planets(shareExpires: DateTime.now().add(const Duration(days: 2))),
+  );
+
+  test('raises the token limit of a running share after an approval', () async {
+    final plugin = await shared();
+
+    final answer = await plugin.answer('ais_teilen', {
+      'szenario': _id,
+      'tokenLimit': 20,
+    });
+
+    expect(plugin.ais.writes, ['$_id adjust 25']);
+    expect(answer['tokenLimit'], '25 %');
+    expect(answer['hinweis'], contains('gewünscht 20 %, gewählt 25 %'));
+    final approval = plugin.app.approvals.single;
+    expect(approval['ab'], 'keine');
+    expect(approval['titel'], 'Token-Limit erhöhen');
+    expect(
+      approval['zusammenfassung'],
+      contains('Token-Limit (neu): 25 % (bisher 10 %)'),
+    );
+    expect(plugin.app.log.single, contains('Token-Limit 25 %'));
+    await plugin.expectNoBrowserLeft();
+  });
+
+  test('extends and raises the token limit with one approval', () async {
+    final plugin = await shared();
+
+    await plugin.answer('ais_teilen', {
+      'szenario': _id,
+      'tage': 1,
+      'tokenLimit': 100,
+    });
+
+    expect(plugin.ais.writes, ['$_id adjust -1', '$_id extend 1440']);
+    expect(plugin.app.approvals, hasLength(1));
+  });
+
+  test('a token limit is never lowered', () async {
+    final plugin = await shared();
+
+    final result = await plugin.tool('ais_teilen', {
+      'szenario': _id,
+      'tokenLimit': 5,
+    });
+
+    expect(Plugin.textOf(result), contains('nur erhöhen'));
+    expect(plugin.ais.writes, isEmpty);
+    expect(plugin.app.approvals, isEmpty);
+  });
+
+  test('says so if no higher token limit is left', () async {
+    final plugin = await shared();
+    plugin.ais.usedBudgetPercent = 92;
+
+    final result = await plugin.tool('ais_teilen', {
+      'szenario': _id,
+      'tokenLimit': 25,
+    });
+
+    expect(Plugin.textOf(result), contains('kein höheres'));
+    expect(plugin.app.approvals, isEmpty);
   });
 
   test('says so if AIS.chat does not let it be shared', () async {

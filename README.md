@@ -2,7 +2,7 @@
 
 **Inoffizielles Plugin, nicht von der FWU, nicht mit ihr verbunden. AIS.chat ist eine Marke der FWU.**
 
-Mit diesem Plugin arbeitet die KI in [moocp](https://github.com/Moodle-in-Niedersachsene-V/moocp) mit Ihren Lernszenarien in AIS.chat (`app.ais-chat.schule`): auflisten, lesen, duplizieren, ändern, mit Material versehen und für Lernende teilen. Jedes Schreiben geben Sie vorher frei. Den Schüler-Link baut die KI mit den Werkzeugen von moocp in Ihren Kurs ein.
+Mit diesem Plugin arbeitet die KI in [moocp](https://github.com/Moodle-in-Niedersachsene-V/moocp) mit Ihren Lernszenarien in AIS.chat (`app.ais-chat.schule`): auflisten, lesen, duplizieren, ändern, mit Material versehen und für Lernende teilen. Jedes Schreiben läuft über die Freigabe von moocp; wann dabei gefragt wird, steht unter [Werkzeuge](#werkzeuge). Den Schüler-Link baut die KI mit den Werkzeugen von moocp in Ihren Kurs ein.
 
 AIS.chat hat dafür keine Schnittstelle; das Plugin bedient die Seiten in einem Browser. Ändert AIS.chat diese Seiten, sagt das Plugin „AIS.chat hat sich geändert, Plugin-Update nötig“ und gibt einen fertigen Text für ein Issue aus.
 
@@ -48,15 +48,15 @@ Die Sitzung gilt etwa 8 Stunden und endet spätestens mit moocp.
 | `ais_lernszenario_aendern` | einzelne Felder ändern | ab „mittel“ |
 | `ais_material_hinzufuegen` | Dateien und Links anhängen | ab „mittel“ |
 | `ais_material_entfernen` | Dateien und Links entfernen | ab „mittel“ |
-| `ais_teilen` | für Lernende teilen oder verlängern | immer |
+| `ais_teilen` | für Lernende teilen, verlängern, Token-Limit erhöhen | immer |
 | `ais_teilen_beenden` | Teilen beenden | immer |
 
-„Mit der Schule teilen“ und der Zugang über Link fragen ebenfalls immer. In der Freigabe stehen die wichtigen Angaben, die das Plugin selbst ermittelt, und auf Wunsch eine Zusammenfassung „von der KI“.
+„immer“ heißt: auf jeder Freigabestufe. „ab mittel“ heißt: Auf der Stufe „keine“ fragt moocp **nicht**. Das gilt auch für Änderungen an Inhalten und Material eines Szenarios, das schon mit der Schule, über Link oder mit Lernenden geteilt ist (sie wirken dann ohne Rückfrage nach außen), und für das Ausschalten von „mit der Schule teilen“ und Link. Das Einschalten von beidem fragt immer. In der Freigabe stehen die wichtigen Angaben, die das Plugin selbst ermittelt, und auf Wunsch eine Zusammenfassung „von der KI“.
 
 **Grenzen**
 
 - Teilen höchstens 130 Tage ab jetzt; verlängern nur, solange weniger als 100 Tage übrig sind. Über 30 Tage verlängert das Plugin selbst.
-- Token-Limit nur 1, 5, 10, 25, 50 oder 100 %; andere Wünsche werden aufgerundet.
+- Token-Limit nur 1, 5, 10, 25, 50 oder 100 %; andere Wünsche werden aufgerundet. Ist so viel Guthaben nicht mehr frei, gilt der Rest („Maximum“). Bei einem laufenden Teilen lässt es sich nur erhöhen.
 - Material: csv, docx, htm, html, md, odp, ods, odt, pdf, pptx, tex, txt, xlsx; höchstens 20 MB je Datei, 5 Dateien und 5 Links je Szenario. **Bilder nimmt AIS.chat nicht als Material**, nur als Avatarbild (jpeg, png, webp).
 - Dateien liest das Plugin nur aus seinem Ordner `plugin-ais` im Arbeitsordner von moocp.
 - Nicht möglich: als Community-Vorlage einreichen, Chats der Lernenden lesen, Charaktere bearbeiten.
@@ -64,7 +64,7 @@ Die Sitzung gilt etwa 8 Stunden und endet spätestens mit moocp.
 ## Datenschutz
 
 - **Zugangsdaten** geben Sie nur im Browserfenster ein. Die KI bekommt weder sie noch Cookies.
-- **Cookies** von AIS.chat hält das Plugin im Arbeitsspeicher. Der Browser arbeitet für die Anmeldung und für jeden Aufruf mit einem frischen Wegwerf-Profil im Temp-Ordner, das danach gelöscht wird; Ihr eigenes Browserprofil bleibt unberührt. Bei einem harten Abbruch des Rechners kann ein solches Profil liegen bleiben.
+- **Cookies** von AIS.chat hält das Plugin im Arbeitsspeicher, auch der Browser schreibt sie nicht in sein Profil. Der Browser arbeitet für die Anmeldung und für jeden Aufruf mit einem frischen Wegwerf-Profil im Temp-Ordner, das danach gelöscht wird; Ihr eigenes Browserprofil bleibt unberührt. Bei einem harten Abbruch des Rechners kann ein solches Profil liegen bleiben.
 - **An die KI** (und damit an deren Anbieter) gehen die Inhalte Ihrer Lernszenarien, die sie liest: Namen, Texte, Autor, Namen der Dateien, Links, Editor-Link und der Schüler-Link samt Teilnahme-Code. Schreiben Sie keine personenbezogenen Daten von Lernenden in Lernszenarien.
 - **Protokoll von moocp:** je Schreibvorgang eine Zeile mit Werkzeug, Kennung, Geändertem (auch Namen von Dateien und Links), höchstens 200 Zeichen des Prompts und dem Ende des Teilens. Nie Cookies oder Teilnahme-Codes.
 - **Verbindungen:** Das Plugin selbst spricht nur mit AIS.chat und moocp. Der Browser lädt die Seiten von AIS.chat mit allem, was diese nachladen, und bei der Anmeldung die Seiten von VIDIS und Ihrem Anmeldeanbieter.
@@ -118,6 +118,7 @@ Mit dem gebauten Archiv in moocp installiert, nur mit erfundenen Inhalten:
 - [ ] Teilen mit 60 Tagen: eine Freigabe, Restzeit in AIS.chat etwa 60 Tage.
 - [ ] Schüler-Link in einem privaten Fenster öffnen: Der Chat startet.
 - [ ] Schüler-Link als URL-Aktivität in einen Testkurs einbauen lassen.
+- [ ] Token-Limit des laufenden Teilens erhöhen: AIS.chat zeigt den neuen Wert.
 - [ ] Teilen beenden: Der Link gilt nicht mehr.
 - [ ] Protokoll von moocp ansehen: keine Cookies, keine Teilnahme-Codes.
 - [ ] Abmelden: Das nächste Werkzeug fragt wieder nach der Anmeldung.

@@ -122,7 +122,8 @@ ${switch (teacher) {
         ].indexed) {
           response.headers.add(
             HttpHeaders.setCookieHeader,
-            '$sessionCookie.$i=$part; Path=/; Secure; HttpOnly; SameSite=Lax',
+            '$sessionCookie.$i=$part; Path=/; Max-Age=28800; Secure; '
+            'HttpOnly; SameSite=Lax',
           );
         }
         _redirect(response, '/');
