@@ -100,7 +100,10 @@ class AisPage {
   /// The value of the JavaScript [expression] on the current page.
   Future<Object?> read(String expression) => _evaluate(expression);
 
-  Future<Object?> _evaluate(String expression) => _browser.evaluate('''
+  Future<Object?> _evaluate(String expression) =>
+      _browser.evaluate(_script(expression));
+
+  String _script(String expression) => '''
 (() => {
   const byId = (id) => document.querySelector('[data-testid="' + id + '"]');
   const allById = (id, root = document) =>
@@ -108,7 +111,7 @@ class AisPage {
   const byLabel = (label) =>
     document.querySelector('[aria-label="' + label + '"]');
   return ($expression);
-})()''');
+})()''';
 
   /// Waits until [expression] is truthy and returns its value. Otherwise the
   /// page has changed: [missing] names what was expected.
@@ -153,9 +156,25 @@ class AisPage {
     final deadline = DateTime.now().add(_pages.stepTimeout);
     while (await _poll(check, Duration.zero) == null) {
       if (DateTime.now().isAfter(deadline)) throw PageChanged(step, id.id);
-      // The middle of the element, once it can be clicked.
-      final point = await waitFor(
-        '''
+      await clickOnce(
+        'byId(${jsonEncode(id.id)})',
+        step: step,
+        missing: id.id,
+      );
+      await _poll(check, const Duration(seconds: 1));
+    }
+  }
+
+  /// One real click on [element] (a JavaScript expression), as soon as it can
+  /// be clicked. For writes: never repeated. The page must be hydrated.
+  Future<void> clickOnce(
+    String element, {
+    required String step,
+    required String missing,
+  }) async {
+    // The middle of the element, once nothing covers it.
+    final point = await waitFor(
+      '''
 ((el) => {
   if (!el || el.disabled || el.closest('[inert]')) return null;
   el.scrollIntoView({block: 'center', inline: 'center'});
@@ -163,15 +182,53 @@ class AisPage {
   if (!box.width || !box.height) return null;
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   return el.contains(document.elementFromPoint(x, y)) ? [x, y] : null;
-})(byId(${jsonEncode(id.id)}))''',
-        step: step,
-        missing: id.id,
-      );
-      final [x, y] = point! as List;
-      await _browser.click(x as num, y as num);
-      await _poll(check, const Duration(seconds: 1));
+})($element)''',
+      step: step,
+      missing: missing,
+    );
+    final [x, y] = point! as List;
+    await _browser.click(x as num, y as num);
+  }
+
+  /// Replaces the content of the text field [element] by [text]. The field
+  /// keeps the focus; [blur] leaves it, which saves in the editor.
+  Future<void> type(
+    String element,
+    String text, {
+    required String step,
+    required String missing,
+  }) async {
+    await waitFor(
+      '((el) => !!el && !el.disabled && (el.focus(), el.select(), true))'
+      '($element)',
+      step: step,
+      missing: missing,
+    );
+    if (text.isEmpty) {
+      await _browser.pressBackspace();
+    } else {
+      await _browser.insertText(text);
     }
   }
+
+  Future<void> blur() => _evaluate('document.activeElement?.blur()');
+
+  Future<void> pressEnter() => _browser.pressEnter();
+
+  /// Chooses local files in the file input [element].
+  Future<void> setFiles(
+    String element,
+    List<String> paths, {
+    required String step,
+    required String missing,
+  }) async {
+    await waitFor('!!($element)', step: step, missing: missing);
+    await _browser.setFiles(_script(element), paths);
+  }
+
+  /// Whether [expression] becomes truthy within [timeout].
+  Future<bool> appears(String expression, Duration timeout) async =>
+      await _poll(expression, timeout) != null;
 
   Future<void> pressEscape() => _browser.pressEscape();
 

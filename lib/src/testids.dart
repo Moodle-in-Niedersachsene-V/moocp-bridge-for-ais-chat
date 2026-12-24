@@ -29,6 +29,11 @@ enum TestId {
   didacticCommentaryInput('didactic-commentary-input'),
   licenseInformationToggle('license-information-toggle'),
   licenseInformationInput('license-information-input'),
+  autosaveSaved('autosave-saved'),
+  duplicate('custom-chat-duplicate-button'),
+  duplicateConfirm('custom-chat-confirm-button'),
+  voiceSelect('speech-voice-select'),
+  speechOnly('speech-only-switch'),
   startShare('start-share-button'),
   addShareTime('add-additional-time-button'),
   // Share page /learning-scenarios/editor/<id>/share
@@ -42,7 +47,19 @@ enum TestId {
 /// text of apps/chat-bot/messages/de.json.
 enum Label {
   linkInput('custom-chat.links.aria-input', 'URL eingeben'),
-  deleteFile('file-interaction.delete.button', 'Datei löschen');
+  deleteFile('file-interaction.delete.button', 'Datei löschen'),
+  linkSharing('sharing.link', 'Via Link'),
+  webSearch('custom-chat.web-search.heading', 'Websuche für Aktuelles'),
+  websiteInput(
+    'custom-chat.web-search.websites-aria-input',
+    'Webseite eingeben',
+  ),
+  removeWebsite(
+    'custom-chat.web-search.websites-aria-delete',
+    'Webseite {website} entfernen',
+  ),
+  speech('custom-chat.speech.heading', 'Sprachausgabe'),
+  cropDialog('custom-chat.image.crop-image', 'Bild ausschneiden');
 
   const Label(this.messageKey, this.text);
   final String messageKey;
@@ -51,3 +68,6 @@ enum Label {
 
 // Without testid and text: the two `input[type=file]` of the editor (the one
 // for the picture accepts `image/…`, the one for material is `multiple`).
+// The scope of the web search is a radio with the value `all-web` or
+// `included-domains`, menus of a select hold `role="option"`, and the last
+// button of the crop dialog uploads the picture.

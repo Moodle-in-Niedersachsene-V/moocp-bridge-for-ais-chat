@@ -259,15 +259,37 @@ class Browser {
     }
   }
 
-  Future<void> pressEscape() async {
+  Future<void> pressEscape() => _press('Escape', 27);
+
+  Future<void> pressEnter() => _press('Enter', 13);
+
+  Future<void> pressBackspace() => _press('Backspace', 8);
+
+  Future<void> _press(String key, int code) async {
     for (final type in ['keyDown', 'keyUp']) {
       await _send('Input.dispatchKeyEvent', {
         'type': type,
-        'key': 'Escape',
-        'code': 'Escape',
-        'windowsVirtualKeyCode': 27,
+        'key': key,
+        'code': key,
+        'windowsVirtualKeyCode': code,
+        if (key == 'Enter' && type == 'keyDown') 'text': '\r',
       });
     }
+  }
+
+  /// Types [text] over the selection of the focused field.
+  Future<void> insertText(String text) =>
+      _send('Input.insertText', {'text': text});
+
+  /// Chooses the files at [paths] in the file input [expression] points to.
+  Future<void> setFiles(String expression, List<String> paths) async {
+    final result = await _send('Runtime.evaluate', {'expression': expression});
+    final object = (result['result'] as Map?)?['objectId'];
+    if (object == null) throw const ScriptFailed();
+    await _send('DOM.setFileInputFiles', {
+      'files': paths,
+      'objectId': object,
+    });
   }
 
   /// Ends the browser and deletes its profile. May be called repeatedly. Fast:

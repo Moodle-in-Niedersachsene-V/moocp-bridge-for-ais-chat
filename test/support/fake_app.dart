@@ -29,6 +29,21 @@ class FakeApp {
   /// Which entry (from 0) the teacher picks; null closes the dialog.
   int? picks = 0;
 
+  /// The approvals the plugin asked for.
+  final approvals = <Map<String, dynamic>>[];
+
+  /// The teacher's answer to them.
+  String approval = 'freigegeben';
+
+  /// Runs while the teacher looks at an approval.
+  void Function()? whileApproving;
+
+  /// The lines written to the protocol.
+  final log = <String>[];
+
+  /// The plugin's folder in moocp's work folder; set by [start].
+  late final Directory workFolder;
+
   /// The states reported to /v1/zustand, oldest first.
   final states = <Map<String, dynamic>>[];
 
@@ -36,12 +51,16 @@ class FakeApp {
 
   static Future<FakeApp> start(String key) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final app = FakeApp._(server, key);
+    final app = FakeApp._(server, key)
+      ..workFolder = await Directory.systemTemp.createTemp('ais-work-');
     server.listen(app._handle);
     return app;
   }
 
-  Future<void> close() => _server.close(force: true);
+  Future<void> close() async {
+    await _server.close(force: true);
+    if (workFolder.existsSync()) await workFolder.delete(recursive: true);
+  }
 
   Future<void> _handle(HttpRequest request) async {
     final body = await utf8.decoder.bind(request).join();
@@ -83,6 +102,18 @@ class FakeApp {
                   'gewaehlt': [picks],
                 },
         );
+      case '/v1/freigabe':
+        if (request.headers.value('Moocp-Aufruf') != testCallToken) {
+          return answer({'fehler': 'token'}, HttpStatus.forbidden);
+        }
+        approvals.add(data);
+        whileApproving?.call();
+        return answer({'ausgang': approval, 'ohneFrage': false});
+      case '/v1/protokoll':
+        log.add('${data['text']}');
+        return answer({});
+      case '/v1/arbeitsordner':
+        return answer({'pfad': workFolder.path});
       default:
         return answer({'fehler': 'unknown'}, HttpStatus.notFound);
     }

@@ -45,6 +45,16 @@ class FakeAis {
   /// AIS.chat ends the session (backchannel logout) when an editor is opened.
   bool logsOutInEditor = false;
 
+  /// What was written, in order: "<id> <field>" or "duplicate <id>".
+  final writes = <String>[];
+
+  /// Fields whose saving fails.
+  final failingFields = <String>{};
+
+  bool webSearchAvailable = true;
+  bool speechAvailable = true;
+  int _copies = 0;
+
   /// The cookie names of the last session check.
   List<String> checkedCookies = [];
 
@@ -127,6 +137,9 @@ ${switch (teacher) {
       case '/':
         _html(response, 'AIS.chat');
       default:
+        if (path.startsWith('/fake/') && _signedIn(request)) {
+          return _api(request);
+        }
         _page(request);
     }
     await response.close();

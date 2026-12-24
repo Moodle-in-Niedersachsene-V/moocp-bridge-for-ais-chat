@@ -27,30 +27,50 @@ class Scenario {
     this.links = const [],
     this.shareExpires,
     this.inviteCode = 'ABCD2345',
+    this.hasLinkAccess = false,
+    this.isCommunityShared = false,
+    this.webSearch = false,
+    this.webSearchScope = 'all-web',
+    this.webSearchDomains = const [],
+    this.speech = false,
+    this.voice = 'Anna',
+    this.speechOnly = false,
   }) : filters = filters ?? {};
 
   final String id;
-  final String name;
+  String name;
   final DateTime updatedAt;
   final bool mine;
-  final String author;
-  final String description;
-  final String instructions;
-  final String studentExercise;
-  final String didacticCommentary;
-  final String licenseInformation;
-  final String model;
+  String author;
+  String description;
+  String instructions;
+  String studentExercise;
+  String didacticCommentary;
+  String licenseInformation;
+  String model;
 
   /// Selected labels by testid of the filter, e.g. `filter-subject-select`.
   final Map<String, List<String>> filters;
-  final bool isSchoolShared;
-  final bool hasPicture;
-  final List<String> files;
-  final List<String> links;
+  bool isSchoolShared;
+  bool hasPicture;
+  List<String> files;
+  List<String> links;
 
   /// Null: never shared. In the past: expired, still extendable for two hours.
   final DateTime? shareExpires;
   final String inviteCode;
+
+  bool hasLinkAccess;
+  bool isCommunityShared;
+  bool webSearch;
+  String webSearchScope;
+  List<String> webSearchDomains;
+  bool speech;
+  String voice;
+  bool speechOnly;
+
+  /// The last picture uploaded, as "<file name> <bytes>".
+  String? picture;
 
   int get secondsLeft =>
       shareExpires?.difference(DateTime.now()).inSeconds.clamp(0, 1 << 30) ?? 0;
@@ -65,6 +85,9 @@ const _filterOptions = {
   'filter-federal-state-select': ['Niedersachsen', 'Bremen'],
   'filter-language-select': ['Deutsch', 'Englisch'],
 };
+
+const _models = ['GPT-Testmodell', 'Testmodell Groß', 'Testmodell Klein'];
+const _voices = ['Anna', 'Ben'];
 
 String _escape(String text) => const HtmlEscape().convert(text);
 
@@ -86,6 +109,90 @@ String _countdown(Scenario s) =>
     '<span aria-hidden="true">${_duration(s.secondsLeft)}</span></div>';
 
 extension _Pages on FakeAis {
+  /// What the editor's scripts send: one saved field, or "duplicate".
+  Future<void> _api(HttpRequest request) async {
+    final data = jsonDecode(await utf8.decoder.bind(request).join()) as Map;
+    final response = request.response;
+    final s = scenarios.firstWhere((s) => s.id == data['id']);
+    if (request.uri.path == '/fake/duplicate') {
+      final id = '99999999-dddd-4ddd-8ddd-${'${++_copies}'.padLeft(12, '0')}';
+      writes.add('duplicate ${s.id}');
+      scenarios.add(
+        Scenario(
+          id: id,
+          name: 'Duplikat von ${s.name}',
+          updatedAt: DateTime.now(),
+          author: s.author,
+          description: s.description,
+          instructions: s.instructions,
+          studentExercise: s.studentExercise,
+          didacticCommentary: s.didacticCommentary,
+          licenseInformation: s.licenseInformation,
+          model: s.model,
+          filters: {for (final e in s.filters.entries) e.key: [...e.value]},
+          hasPicture: s.hasPicture,
+          files: [...s.files],
+          links: [...s.links],
+          webSearch: s.webSearch,
+          webSearchScope: s.webSearchScope,
+          webSearchDomains: [...s.webSearchDomains],
+          speech: s.speech,
+          voice: s.voice,
+          speechOnly: s.speechOnly,
+        ),
+      );
+      response.write(id);
+      return response.close();
+    }
+    final field = '${data['field']}';
+    final value = data['value'];
+    if (failingFields.contains(field)) {
+      response.statusCode = HttpStatus.internalServerError;
+      return response.close();
+    }
+    writes.add('${s.id} $field');
+    switch (field) {
+      case 'name':
+        s.name = '$value'.trim();
+      case 'author':
+        s.author = '$value';
+      case 'description':
+        s.description = '$value';
+      case 'instructions':
+        s.instructions = '$value';
+      case 'student-exercise':
+        s.studentExercise = '$value';
+      case 'didactic-commentary':
+        s.didacticCommentary = '$value';
+      case 'license-information':
+        s.licenseInformation = '$value';
+      case 'model':
+        s.model = '$value';
+      case 'voice':
+        s.voice = '$value';
+      case 'school':
+        s.isSchoolShared = value as bool;
+      case 'link':
+        s.hasLinkAccess = value as bool;
+      case 'web-search':
+        s.webSearch = value as bool;
+      case 'web-scope':
+        s.webSearchScope = '$value';
+      case 'web-domains':
+        s.webSearchDomains = (value as List).cast<String>();
+      case 'speech':
+        s.speech = value as bool;
+      case 'speech-only':
+        s.speechOnly = value as bool;
+      case 'picture':
+        s.picture = '$value';
+        s.hasPicture = true;
+      default:
+        s.filters[field] = (value as List).cast<String>();
+    }
+    return response.close();
+  }
+
   void _page(HttpRequest request) {
     final segments = request.uri.pathSegments;
     final response = request.response;
@@ -171,17 +278,6 @@ setTimeout(() => {
   }
 
   String _editor(Scenario s) {
-    String input(String field, String value) =>
-        '<input data-testid="learning-scenario-$field-input" '
-        'value="${_escape(value)}">';
-    String area(String field, String value) =>
-        '<textarea data-testid="learning-scenario-$field-input">\n'
-        '${_escape(value)}</textarea>';
-    // Collapsed and empty: the textarea does not exist.
-    String collapsible(String name, String value) =>
-        '<button type="button" data-testid="$name-toggle" '
-        'aria-expanded="${value.isNotEmpty}">⌄</button>'
-        '${value.isEmpty ? '' : '<textarea data-testid="$name-input">\n${_escape(value)}</textarea>'}';
     final shared = s.shareExpires != null;
     final expired = shared && s.secondsLeft == 0;
     final sharing = shared
@@ -192,80 +288,92 @@ setTimeout(() => {
               '${expired ? 'disabled' : ''}>Teilen-Seite</button></div>'
         : '<div><button type="button" data-testid="start-share-button">'
               'Starten</button></div>';
-    final picker = [
-      for (final MapEntry(key: id, value: options) in _filterOptions.entries)
-        '<button type="button" data-testid="$id" aria-expanded="false" '
-            'data-options="${_escape(jsonEncode(options))}" '
-            'data-selected="${_escape(jsonEncode(s.filters[id] ?? []))}">'
-            '<span>${(s.filters[id]?.length ?? 0) > 1 ? '${s.filters[id]!.length} ausgewählt' : s.filters[id]?.firstOrNull ?? 'Bitte auswählen'}</span></button>',
+    final data = jsonEncode({
+      'id': s.id,
+      'name': s.name,
+      'author': s.author,
+      'description': s.description,
+      'instructions': s.instructions,
+      'student-exercise': s.studentExercise,
+      'didactic-commentary': s.didacticCommentary,
+      'license-information': s.licenseInformation,
+      'model': s.model,
+      'voice': s.voice,
+      'school': s.isSchoolShared,
+      'link': s.hasLinkAccess,
+      'community': s.isCommunityShared,
+      'web-search': s.webSearch,
+      'web-scope': s.webSearchScope,
+      'web-domains': s.webSearchDomains,
+      'speech': s.speech,
+      'speech-only': s.speechOnly,
+      'hasPicture': s.hasPicture,
+      'models': _models,
+      'voices': _voices,
+      'filters': {
+        for (final MapEntry(key: id, value: options) in _filterOptions.entries)
+          id: {'options': options, 'selected': s.filters[id] ?? []},
+      },
+      'webSearchAvailable': webSearchAvailable,
+      'speechAvailable': speechAvailable,
+      'hydration': _hydration,
+    }).replaceAll('<', r'\u003c');
+    final area = [
+      for (final (field, value) in [
+        ('description', s.description),
+        ('instructions', s.instructions),
+        ('student-exercise', s.studentExercise),
+      ])
+        '<textarea data-testid="learning-scenario-$field-input" '
+            'data-field="$field">\n${_escape(value)}</textarea>',
     ].join();
+    // Collapsed and empty: the textarea does not exist.
+    String collapsible(String name, String value) =>
+        '<div><button type="button" data-testid="$name-toggle" '
+        'aria-expanded="${value.isNotEmpty}">⌄</button>'
+        '${value.isEmpty ? '' : '<textarea data-testid="$name-input" data-field="$name">\n${_escape(value)}</textarea>'}</div>';
+    final filters = [
+      for (final id in _filterOptions.keys)
+        '<button type="button" data-testid="$id" aria-expanded="false">'
+            '<span>Bitte auswählen</span></button>',
+    ].join();
+    final files = [
+      for (final file in s.files)
+        '<div><div><span title="${_escape(file)}">${_escape(file.split('.').first)}</span></div>'
+            '<div><button type="button" aria-label="Datei löschen">×</button></div></div>',
+    ].join();
+    final links = [
+      for (final link in s.links)
+        '<span><a href="${_escape(link)}">${_escape(Uri.parse(link).host)}</a>'
+            '<button type="button" aria-label="Webseite entfernen">×</button></span>',
+    ].join();
+    final title = _escape(s.name);
     return '''
+<div id="status"><span data-testid="autosave-saved">Gespeichert</span></div>
+<button type="button" data-testid="custom-chat-duplicate-button">Duplizieren</button>
 $sharing
-<div data-slot="card-content"><div>${s.hasPicture ? '<img alt="Profilbild" src="data:,">' : ''}</div>
+<div data-slot="card-content"><div>${s.hasPicture ? '<img alt="Profilbild" src="data:,alt">' : ''}</div>
 <div><input type="file" accept="image/jpeg, image/png, image/webp" style="display:none"></div></div>
-<form>
-${input('name', s.name)}
-${area('description', s.description)}
+<form onsubmit="return false">
+<input data-testid="learning-scenario-name-input" data-field="name" value="$title">
+$area
 <button type="button" role="combobox" data-testid="model-select"><span></span></button>
-${area('instructions', s.instructions)}
-${area('student-exercise', s.studentExercise)}
 <div><div><div><input type="file" multiple style="display:none"></div></div>
-<div>${[for (final file in s.files) '<div><div><span title="${_escape(file)}">${_escape(file.split('.').first)}</span></div>'
-          '<div><button type="button" aria-label="Datei löschen">×</button></div></div>'].join()}</div></div>
+<div>$files</div></div>
 <div><div><input type="url" aria-label="URL eingeben"><button type="button" aria-label="Webseite hinzufügen">+</button></div>
-<div>${[for (final link in s.links) '<span><a href="${_escape(link)}">${_escape(Uri.parse(link).host)}</a>'
-          '<button type="button" aria-label="Webseite entfernen">×</button></span>'].join()}</div></div>
-<button type="button" role="checkbox" data-testid="school-sharing-checkbox" aria-checked="${s.isSchoolShared}">✓</button>
-${s.isSchoolShared ? input('author', s.author) : ''}
-$picker
+<div>$links</div></div>
+<div id="web"></div>
+<div id="speech"></div>
+<button type="button" role="checkbox" data-testid="school-sharing-checkbox" aria-checked="${s.isSchoolShared}" disabled>✓</button>
+<button type="button" role="checkbox" data-testid="community-sharing-checkbox" aria-checked="${s.isCommunityShared}" disabled>✓</button>
+<button type="button" role="checkbox" aria-label="Via Link" aria-checked="${s.hasLinkAccess}" disabled>✓</button>
+<div id="author">${s.isSchoolShared || s.hasLinkAccess ? '<input data-testid="learning-scenario-author-input" data-field="author" value="${_escape(s.author)}">' : ''}</div>
+$filters
 ${collapsible('didactic-commentary', s.didacticCommentary)}
 ${collapsible('license-information', s.licenseInformation)}
 </form>
-<script>
-setTimeout(() => {
-  document.querySelector('[role=combobox] span').textContent = ${jsonEncode(s.model).replaceAll('<', r'\u003c')};
-  let open = null;
-  const close = () => {
-    if (!open) return;
-    open.menu.remove();
-    open.trigger.setAttribute('aria-expanded', 'false');
-    open.trigger.removeAttribute('aria-controls');
-    open = null;
-  };
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') close();
-  });
-  let id = 0;
-  for (const trigger of document.querySelectorAll('[data-options]')) {
-    trigger.addEventListener('pointerdown', (event) => {
-      event.preventDefault();
-      const wasOpen = open && open.trigger === trigger;
-      close();
-      if (wasOpen) return;
-      const options = JSON.parse(trigger.dataset.options);
-      const selected = JSON.parse(trigger.dataset.selected);
-      const all = selected.length === options.length;
-      const menu = document.createElement('div');
-      menu.id = 'menu-' + ++id;
-      menu.setAttribute('role', 'menu');
-      menu.style.cssText = 'position:fixed;top:10px;right:10px;background:#fff';
-      menu.innerHTML = '<div role="menuitemcheckbox" aria-checked="' + all +
-        '">Alle auswählen</div><ul></ul>';
-      for (const option of options) {
-        const item = document.createElement('li');
-        item.innerHTML = '<div role="menuitemcheckbox"><span aria-hidden="true"></span><span></span></div>';
-        item.firstChild.setAttribute('aria-checked', selected.includes(option));
-        item.firstChild.lastChild.textContent = option;
-        menu.querySelector('ul').append(item);
-      }
-      document.body.append(menu);
-      trigger.setAttribute('aria-expanded', 'true');
-      trigger.setAttribute('aria-controls', menu.id);
-      open = {trigger, menu};
-    });
-  }
-}, $_hydration);
-</script>''';
+<script>const data = $data;</script>
+<script>$_editorScript</script>''';
   }
 
   String _sharePage(Scenario s) {
@@ -276,3 +384,258 @@ setTimeout(() => {
               '<a href="$address/ua/learning-scenarios/${s.id}/dialog?inviteCode=${s.inviteCode}">Chat öffnen</a>';
   }
 }
+
+/// The editor after "hydration": autosave as `useFormAutosave` shows it (the
+/// indicator is gone while something is unsaved or being saved), menus and
+/// selects open as Radix does.
+const _editorScript = r"""
+const $ = (selector, root = document) => root.querySelector(selector);
+const element = (html) => {
+  const holder = document.createElement('div');
+  holder.innerHTML = html;
+  return holder.firstElementChild;
+};
+const dirty = new Set();
+let saving = 0, failed = false;
+function status() {
+  const saved = !dirty.size && !saving && !failed;
+  setTimeout(() => {
+    $('#status').innerHTML = saved && !dirty.size && !saving
+      ? '<span data-testid="autosave-saved">Gespeichert</span>' : '';
+  }, 0);
+}
+function save(field, value) {
+  saving++;
+  status();
+  setTimeout(async () => {
+    const response = await fetch('/fake/save', {
+      method: 'POST', body: JSON.stringify({id: data.id, field, value}),
+    });
+    saving--;
+    if (!response.ok) failed = true;
+    status();
+  }, 300);
+}
+function text(area) {
+  const field = area.dataset.field;
+  area.addEventListener('input', () => { dirty.add(field); status(); });
+  area.addEventListener('blur', () => {
+    if (!dirty.delete(field)) return;
+    save(field, area.value);
+  });
+}
+function toggle(button, attribute, changed) {
+  button.disabled = false;
+  button.addEventListener('click', () => {
+    const on = button.getAttribute(attribute) !== 'true';
+    button.setAttribute(attribute, String(on));
+    changed(on);
+  });
+}
+function select(trigger, field, options) {
+  trigger.firstElementChild.textContent = data[field];
+  trigger.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    if ($('[role=listbox]')) return;
+    const list = element('<div role="listbox" style="position:fixed;top:10px;right:10px;background:#fff"></div>');
+    for (const option of options) {
+      const item = element('<div role="option"></div>');
+      item.textContent = option;
+      item.addEventListener('click', () => {
+        list.remove();
+        if (data[field] === option) return;
+        data[field] = trigger.firstElementChild.textContent = option;
+        save(field, option);
+      });
+      list.append(item);
+    }
+    document.body.append(list);
+  });
+}
+function filters() {
+  let open = null;
+  const close = () => {
+    if (!open) return;
+    open.menu.remove();
+    open.trigger.setAttribute('aria-expanded', 'false');
+    open.trigger.removeAttribute('aria-controls');
+    open = null;
+  };
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    close();
+    $('[role=listbox]')?.remove();
+  });
+  for (const [testid, filter] of Object.entries(data.filters)) {
+    const trigger = $('[data-testid="' + testid + '"]');
+    const label = () => trigger.firstElementChild.textContent =
+      filter.selected.length > 1 ? filter.selected.length + ' ausgewählt'
+        : filter.selected[0] ?? 'Bitte auswählen';
+    label();
+    trigger.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      const wasOpen = open && open.trigger === trigger;
+      close();
+      if (wasOpen) return;
+      const all = filter.selected.length === filter.options.length;
+      const menu = element('<div id="menu-' + testid + '" role="menu" style="position:fixed;top:10px;right:10px;background:#fff">' +
+        '<div role="menuitemcheckbox" aria-checked="' + all + '">Alle auswählen</div><ul></ul></div>');
+      for (const option of filter.options) {
+        const item = element('<li><div role="menuitemcheckbox"><span aria-hidden="true"></span><span></span></div></li>');
+        const box = item.firstElementChild;
+        box.setAttribute('aria-checked', filter.selected.includes(option));
+        box.lastElementChild.textContent = option;
+        box.addEventListener('click', () => {
+          const on = !filter.selected.includes(option);
+          box.setAttribute('aria-checked', on);
+          filter.selected = on ? [...filter.selected, option]
+            : filter.selected.filter((value) => value !== option);
+          label();
+          save(testid, filter.selected);
+        });
+        $('ul', menu).append(item);
+      }
+      document.body.append(menu);
+      trigger.setAttribute('aria-expanded', 'true');
+      trigger.setAttribute('aria-controls', menu.id);
+      open = {trigger, menu};
+    });
+  }
+}
+function webSearch() {
+  if (!data.webSearchAvailable) return;
+  const root = $('#web');
+  const render = () => {
+    root.innerHTML = '<button type="button" role="switch" aria-label="Websuche für Aktuelles" aria-checked="' + data['web-search'] + '">o</button>';
+    toggle($('button', root), 'aria-checked', (on) => {
+      data['web-search'] = on;
+      save('web-search', on);
+      render();
+    });
+    if (!data['web-search']) return;
+    for (const scope of ['all-web', 'included-domains']) {
+      const radio = element('<button type="button" role="radio" value="' + scope + '" aria-checked="' + (data['web-scope'] === scope) + '">' + scope + '</button>');
+      radio.addEventListener('click', () => {
+        data['web-scope'] = scope;
+        save('web-scope', scope);
+        render();
+      });
+      root.append(radio);
+    }
+    if (data['web-scope'] !== 'included-domains') return;
+    const changed = (domains) => {
+      data['web-domains'] = domains;
+      save('web-domains', domains);
+      render();
+    };
+    for (const domain of data['web-domains']) {
+      const chip = element('<span><a></a><button type="button">×</button></span>');
+      chip.firstElementChild.textContent = domain;
+      chip.lastElementChild.setAttribute('aria-label', 'Webseite ' + domain + ' entfernen');
+      chip.lastElementChild.addEventListener('click', () =>
+        changed(data['web-domains'].filter((value) => value !== domain)));
+      root.append(chip);
+    }
+    const input = element('<input type="text" aria-label="Webseite eingeben">');
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      const domain = input.value.trim();
+      if (domain && !data['web-domains'].includes(domain)) changed([...data['web-domains'], domain]);
+    });
+    root.append(input);
+  };
+  render();
+}
+function speech() {
+  if (!data.speechAvailable) return;
+  const root = $('#speech');
+  const render = () => {
+    root.innerHTML = '<button type="button" role="switch" aria-label="Sprachausgabe" aria-checked="' + data.speech + '">o</button>';
+    toggle($('button', root), 'aria-checked', (on) => {
+      data.speech = on;
+      save('speech', on);
+      render();
+    });
+    if (!data.speech) return;
+    const voice = element('<button type="button" data-testid="speech-voice-select"><span></span></button>');
+    const only = element('<button type="button" role="switch" data-testid="speech-only-switch" aria-checked="' + data['speech-only'] + '">o</button>');
+    root.append(voice, only);
+    select(voice, 'voice', data.voices);
+    toggle(only, 'aria-checked', (on) => {
+      data['speech-only'] = on;
+      save('speech-only', on);
+    });
+  };
+  render();
+}
+function sharing() {
+  const author = () => {
+    const shown = data.school || data.link;
+    const root = $('#author');
+    if (!shown) return root.replaceChildren();
+    if (root.firstElementChild) return;
+    const input = element('<input data-testid="learning-scenario-author-input" data-field="author">');
+    input.value = data.author;
+    text(input);
+    root.append(input);
+  };
+  for (const [selector, field] of [['[data-testid=school-sharing-checkbox]', 'school'], ['[aria-label="Via Link"]', 'link']]) {
+    if (data.community) continue;
+    toggle($(selector), 'aria-checked', (on) => {
+      data[field] = on;
+      author();
+      save(field, on);
+    });
+  }
+}
+function duplicate() {
+  $('[data-testid=custom-chat-duplicate-button]').addEventListener('click', () => {
+    if ($('[role=alertdialog]')) return;
+    const dialog = element('<div role="alertdialog" style="position:fixed;top:40%;left:40%;background:#fff">' +
+      '<button type="button">Abbrechen</button><button type="button" data-testid="custom-chat-confirm-button">Duplikat erstellen</button></div>');
+    dialog.lastElementChild.addEventListener('click', async () => {
+      dialog.remove();
+      const response = await fetch('/fake/duplicate', {method: 'POST', body: JSON.stringify({id: data.id})});
+      history.pushState(null, '', '/learning-scenarios/editor/' + await response.text());
+    });
+    document.body.append(dialog);
+  });
+}
+function picture() {
+  const input = $('input[type=file][accept^="image"]');
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    const dialog = element('<div role="dialog" aria-label="Bild ausschneiden" style="position:fixed;top:30%;left:30%;background:#fff">' +
+      '<button type="button">Abbrechen</button><button type="button">Bild hochladen</button></div>');
+    dialog.lastElementChild.addEventListener('click', () => {
+      setTimeout(async () => {
+        await fetch('/fake/save', {method: 'POST', body: JSON.stringify({id: data.id, field: 'picture', value: file.name + ' ' + file.size})});
+        input.parentElement.parentElement.firstElementChild.innerHTML = '<img alt="Profilbild" src="data:,neu">';
+        dialog.remove();
+      }, 300);
+    });
+    document.body.append(dialog);
+  });
+}
+setTimeout(() => {
+  document.querySelectorAll('[data-field]').forEach(text);
+  select($('[data-testid=model-select]'), 'model', data.models);
+  filters();
+  webSearch();
+  speech();
+  sharing();
+  duplicate();
+  picture();
+  for (const name of ['didactic-commentary', 'license-information']) {
+    const button = $('[data-testid=' + name + '-toggle]');
+    button.addEventListener('click', () => {
+      if (button.parentElement.querySelector('textarea')) return;
+      button.setAttribute('aria-expanded', 'true');
+      const area = element('<textarea data-testid="' + name + '-input" data-field="' + name + '"></textarea>');
+      button.parentElement.append(area);
+      text(area);
+    });
+  }
+}, data.hydration);
+""";
