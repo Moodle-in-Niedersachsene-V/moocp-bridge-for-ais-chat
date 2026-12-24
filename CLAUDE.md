@@ -22,8 +22,8 @@ Repository `Moodle-in-Niedersachsene-V/moocp`, Stand `main` (Nachbar-Checkout `.
 
 - Die KI sieht nie Zugangsdaten oder Cookies. Cookies nur im Arbeitsspeicher; Cookie und Invite-Code nie in Protokoll, Log oder Testdaten.
 - Gesprochen wird nur mit AIS.chat (fester Host) und moocp.
-- Jedes Schreiben in AIS.chat braucht eine Freigabe und wird nie automatisch wiederholt.
-- Selektoren nur `data-testid`; die benutzten Testids stehen an genau einer Stelle.
+- Jedes Schreiben in AIS.chat läuft über die Freigabe von moocp und wird nie automatisch wiederholt. Teilen (auch Verlängern und Token-Limit), Teilen beenden und das Einschalten von „mit der Schule teilen“ oder Link-Zugang fragen auf jeder Stufe, alles andere ab „mittel“.
+- Selektoren nur `data-testid`. Die Ausnahmen (Stellen, an denen AIS.chat keine Testid hat) stehen mit den Testids in `lib/src/testids.dart`, und `tool/early_warning.dart` prüft sie.
 - Kein Logo, keine Farben von AIS.chat; „inoffiziell, nicht von der FWU“.
 - Texte für Menschen auf Deutsch mit echten Umlauten, Code und Commits auf Englisch. Beispiele mit erfundenen Daten.
 
