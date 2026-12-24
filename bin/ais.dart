@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:ais_bridge/src/account.dart';
 import 'package:ais_bridge/src/config.dart';
+import 'package:ais_bridge/src/page.dart';
 import 'package:ais_bridge/src/server.dart';
 
 Future<void> main(List<String> arguments) async {
@@ -27,20 +28,32 @@ Future<void> main(List<String> arguments) async {
     exit(2);
   }
   final account = Account(config);
+  final pages = Pages(
+    base: config.base,
+    headless: !config.showPages,
+    stepTimeout: config.stepTimeout,
+  );
 
   var ending = false;
   Future<void> end() async {
     if (ending) return;
     ending = true;
     try {
-      // Closes a running sign-in browser and deletes its profile.
-      await account.shutdown().timeout(const Duration(seconds: 2));
+      // Closes running browsers and deletes their profiles.
+      await Future.wait([account.shutdown(), pages.close()])
+          .timeout(const Duration(seconds: 2));
     } finally {
       exit(0);
     }
   }
 
-  final server = aisServer(port: port, key: key, account: account, end: end);
+  final server = aisServer(
+    port: port,
+    key: key,
+    account: account,
+    pages: pages,
+    end: end,
+  );
   await server.start();
 
   ProcessSignal.sigint.watch().listen((_) => end());

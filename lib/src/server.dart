@@ -8,15 +8,18 @@ import 'package:mcp_dart/mcp_dart.dart';
 import 'account.dart';
 import 'app.dart';
 import 'errors.dart';
+import 'page.dart';
+import 'tools.dart';
 import 'version.dart';
 
 StreamableMcpServer aisServer({
   required int port,
   required String key,
   required Account account,
+  required Pages pages,
   required Future<void> Function() end,
 }) => StreamableMcpServer(
-  serverFactory: (_) => _mcpServer(key, account, end),
+  serverFactory: (_) => _mcpServer(key, account, pages, end),
   host: '127.0.0.1',
   port: port,
   path: '/mcp',
@@ -39,21 +42,19 @@ bool _sameInConstantTime(String? header, String expected) {
   return difference == 0;
 }
 
-McpServer _mcpServer(String key, Account account, Future<void> Function() end) {
+McpServer _mcpServer(
+  String key,
+  Account account,
+  Pages pages,
+  Future<void> Function() end,
+) {
   final server = McpServer(
     const Implementation(name: 'ais', version: pluginVersion),
   );
-  // `tools: true` in plugin.json: moocp needs an answer to tools/list, which
-  // mcp_dart only gives once a tool was registered.
-  server
-      .registerTool(
-        'ais_placeholder',
-        callback: (args, extra) async => const CallToolResult(content: []),
-      )
-      .remove();
-
   final app = App(address: () => _appAddress(server), key: key);
   server.server.oninitialized = () => account.report(app);
+  // `tools: true` in plugin.json.
+  registerTools(server, app, account, pages);
 
   server.server.setRequestHandler<JsonRpcRequest>(
     'moocp/aktion',

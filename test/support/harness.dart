@@ -51,7 +51,10 @@ class Plugin {
 
   /// Starts the plugin and registers its cleanup. [loginTimeout] shortens the
   /// four minutes the teacher has.
-  static Future<Plugin> start({Duration? loginTimeout}) async {
+  static Future<Plugin> start({
+    Duration? loginTimeout,
+    Duration? stepTimeout,
+  }) async {
     final ais = await FakeAis.start();
     final app = await FakeApp.start(testKey);
     // Short path: Chrome puts a socket below TMPDIR (107 characters at most).
@@ -68,6 +71,8 @@ class Plugin {
         'AIS_TEST_HEADLESS': '1',
         if (loginTimeout != null)
           'AIS_TEST_LOGIN_TIMEOUT_MS': '${loginTimeout.inMilliseconds}',
+        if (stepTimeout != null)
+          'AIS_TEST_STEP_TIMEOUT_MS': '${stepTimeout.inMilliseconds}',
         'TMPDIR': tmp.path,
       },
     );
@@ -79,8 +84,14 @@ class Plugin {
   }
 
   /// [start] plus `initialize`.
-  static Future<Plugin> connected({Duration? loginTimeout}) async {
-    final plugin = await start(loginTimeout: loginTimeout);
+  static Future<Plugin> connected({
+    Duration? loginTimeout,
+    Duration? stepTimeout,
+  }) async {
+    final plugin = await start(
+      loginTimeout: loginTimeout,
+      stepTimeout: stepTimeout,
+    );
     await plugin.initialize();
     return plugin;
   }
@@ -104,6 +115,29 @@ class Plugin {
     'kennung': id,
     '_meta': {'moocp/aufruf': testCallToken, 'moocp/profil': 'moodle'},
   });
+
+  /// Calls a tool the way moocp passes the AI's call on.
+  Future<Map<String, dynamic>> tool(
+    String name, [
+    Map<String, Object?> arguments = const {},
+  ]) => rpc('tools/call', {
+    'name': name,
+    'arguments': arguments,
+    '_meta': {'moocp/aufruf': testCallToken, 'moocp/profil': 'moodle'},
+  });
+
+  /// The JSON a successful tool call answered with.
+  Future<Map<String, dynamic>> answer(
+    String name, [
+    Map<String, Object?> arguments = const {},
+  ]) async {
+    final result = await tool(name, arguments);
+    expect(result['isError'], isNot(true), reason: '$result $errorOutput');
+    return jsonDecode(textOf(result)) as Map<String, dynamic>;
+  }
+
+  static String textOf(Map<String, dynamic> result) =>
+      ((result['content'] as List).single as Map)['text'] as String;
 
   /// Cancels the request sent last, as moocp does when the AI gives up.
   Future<void> cancelLast() =>

@@ -23,6 +23,12 @@ class FakeApp {
   /// Whether the teacher confirms a hint dialog with "OK".
   bool confirmsHints = true;
 
+  /// The choice dialogs the plugin asked for.
+  final choices = <Map<String, dynamic>>[];
+
+  /// Which entry (from 0) the teacher picks; null closes the dialog.
+  int? picks = 0;
+
   /// The states reported to /v1/zustand, oldest first.
   final states = <Map<String, dynamic>>[];
 
@@ -64,6 +70,19 @@ class FakeApp {
         }
         hints.add(data);
         return answer(confirmsHints ? {} : {'abgebrochen': true});
+      case '/v1/dialog/auswahl':
+        if (request.headers.value('Moocp-Aufruf') != testCallToken) {
+          return answer({'fehler': 'token'}, HttpStatus.forbidden);
+        }
+        choices.add(data);
+        return answer(
+          picks == null
+              ? {'abgebrochen': true}
+              : {
+                  'abgebrochen': false,
+                  'gewaehlt': [picks],
+                },
+        );
       default:
         return answer({'fehler': 'unknown'}, HttpStatus.notFound);
     }

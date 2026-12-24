@@ -15,6 +15,12 @@ import 'process.dart';
 import 'unix.dart';
 import 'windows.dart';
 
+/// A script on the page threw, or the page changed under it.
+class ScriptFailed extends AisException {
+  const ScriptFailed()
+    : super('Die Seite von AIS.chat konnte nicht gelesen werden.');
+}
+
 /// Path of the first installed browser, or null.
 String? findBrowser() {
   final environment = Platform.environment;
@@ -196,6 +202,72 @@ class Browser {
       'urls': ['$url'],
     });
     return (result['cookies'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Puts the cookies of a session (as [cookies] returned them) into this
+  /// browser, for [url].
+  Future<void> setCookies(List<Map<String, dynamic>> cookies, Uri url) async {
+    await _send('Network.setCookies', {
+      'cookies': [
+        for (final c in cookies)
+          {
+            'name': c['name'],
+            'value': c['value'],
+            'path': c['path'],
+            // A host-only cookie has no leading dot and must be set by url:
+            // naming the domain would widen it (and break `__Host-`).
+            if ('${c['domain']}'.startsWith('.'))
+              'domain': c['domain']
+            else
+              'url': '$url',
+            'secure': c['secure'],
+            'httpOnly': c['httpOnly'],
+            'sameSite': ?c['sameSite'],
+            // -1 marks a session cookie.
+            if (c['expires'] case final num e when e > 0) 'expires': e,
+          },
+      ],
+    });
+  }
+
+  /// The value of the JavaScript [expression] on the page, as JSON.
+  Future<Object?> evaluate(String expression) async {
+    final Map<String, dynamic> result;
+    try {
+      result = await _send('Runtime.evaluate', {
+        'expression': expression,
+        'returnByValue': true,
+      });
+    } on AisException catch (error) {
+      // "Execution context was destroyed" and the like.
+      if (error.message.startsWith('Browser: ')) throw const ScriptFailed();
+      rethrow;
+    }
+    if (result['exceptionDetails'] != null) throw const ScriptFailed();
+    return (result['result'] as Map?)?['value'];
+  }
+
+  /// A click of the left mouse button at [x], [y] of the viewport.
+  Future<void> click(num x, num y) async {
+    for (final type in ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+      await _send('Input.dispatchMouseEvent', {
+        'type': type,
+        'x': x,
+        'y': y,
+        if (type != 'mouseMoved') ...{'button': 'left', 'clickCount': 1},
+      });
+    }
+  }
+
+  Future<void> pressEscape() async {
+    for (final type in ['keyDown', 'keyUp']) {
+      await _send('Input.dispatchKeyEvent', {
+        'type': type,
+        'key': 'Escape',
+        'code': 'Escape',
+        'windowsVirtualKeyCode': 27,
+      });
+    }
   }
 
   /// Ends the browser and deletes its profile. May be called repeatedly. Fast:

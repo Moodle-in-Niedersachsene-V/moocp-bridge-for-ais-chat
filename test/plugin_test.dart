@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 import 'support/harness.dart';
 
 void main() {
-  test('offers moocp an empty tool list and reports the state', () async {
+  test('introduces itself and reports the state', () async {
     final plugin = await Plugin.start();
 
     final initialized = await plugin.initialize();
@@ -16,7 +16,6 @@ void main() {
       'name': 'ais',
       'version': pluginVersion,
     });
-    expect((await plugin.rpc('tools/list', {}))['tools'], isEmpty);
     await until(() => plugin.app.states.isNotEmpty, 'no state reported');
     expect(plugin.app.states.single, {
       'zustand': 'hinweis',

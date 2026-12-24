@@ -1,9 +1,11 @@
 // The played AIS.chat on http://localhost and the played sign-in provider on
 // http://127.0.0.1, a different host name as VIDIS is. The login page plays
-// the teacher ([teacher]), because the plugin never clicks. Later tickets add
-// pages with the same data-testids to [_ais].
+// the teacher ([teacher]), because the plugin never clicks. The pages of the
+// learning scenarios are in fake_pages.dart; later tickets add to them.
 import 'dart:convert';
 import 'dart:io';
+
+part 'fake_pages.dart';
 
 /// What the teacher does in the sign-in window.
 enum Teacher { signsIn, waits }
@@ -30,6 +32,18 @@ class FakeAis {
 
   /// Every request to AIS.chat as "METHOD path".
   final requests = <String>[];
+
+  /// The learning scenarios of all teachers.
+  final scenarios = <Scenario>[];
+
+  /// The overview tab the browser remembered; a fresh profile shows "Meine".
+  String rememberedTab = 'mine';
+
+  /// data-testids AIS.chat has renamed: the pages no longer carry them.
+  final renamedTestIds = <String>{};
+
+  /// AIS.chat ends the session (backchannel logout) when an editor is opened.
+  bool logsOutInEditor = false;
 
   /// The cookie names of the last session check.
   List<String> checkedCookies = [];
@@ -113,7 +127,7 @@ ${switch (teacher) {
       case '/':
         _html(response, 'AIS.chat');
       default:
-        response.statusCode = HttpStatus.notFound;
+        _page(request);
     }
     await response.close();
   }
@@ -132,9 +146,19 @@ ${switch (teacher) {
     await response.close();
   }
 
-  static void _html(HttpResponse response, String body) {
+  void _html(HttpResponse response, String body) {
+    for (final id in renamedTestIds) {
+      body = body.replaceAll('data-testid="$id"', 'data-testid="$id-neu"');
+    }
     response.headers.contentType = ContentType.html;
     response.write('<!doctype html><meta charset="utf-8">$body');
+  }
+
+  bool _signedIn(HttpRequest request) {
+    final chunks = {for (final c in request.cookies) c.name: c.value};
+    return sessions.contains(
+      '${chunks['$sessionCookie.0']}${chunks['$sessionCookie.1']}',
+    );
   }
 
   static void _redirect(HttpResponse response, String location) {

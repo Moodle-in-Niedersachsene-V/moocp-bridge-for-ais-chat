@@ -34,6 +34,31 @@ class App {
     return answer != null && answer['abgebrochen'] != true;
   }
 
+  /// Lets the teacher choose one of [entries]. Returns its index, or null if
+  /// the dialog was closed (or [cancelled] completed).
+  Future<int?> choose({
+    required String? call,
+    required String title,
+    required String text,
+    required List<String> entries,
+    Future<void>? cancelled,
+  }) async {
+    if (call == null || call.isEmpty) {
+      throw const AisException('Der Aufruf trägt kein Token von moocp.');
+    }
+    final answer = await _post(
+      '/v1/dialog/auswahl',
+      {'titel': title, 'text': text, 'eintraege': entries, 'mehrfach': false},
+      call: call,
+      cancelled: cancelled,
+    );
+    if (answer == null || answer['abgebrochen'] == true) return null;
+    final chosen = answer['gewaehlt'];
+    return chosen is List && chosen.length == 1 && chosen.single is int
+        ? chosen.single as int
+        : null;
+  }
+
   /// Reports the plugin's state to the teacher (never to the AI). [kind] is
   /// `in_ordnung`, `hinweis` or `problem`. A failure is only noted on stderr:
   /// the state is not worth failing a call.
