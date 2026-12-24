@@ -79,6 +79,11 @@ jobs:
       - run: dart analyze --fatal-infos
       # The tests read /proc and run on Linux; the smoke test below covers the
       # system specific parts (start, browser pipe, cookies, end) everywhere.
+      # Ubuntu 24.04 runners forbid the user namespaces the Edge sandbox needs, so
+      # Edge would abort on every start before the plugin passes it over.
+      - name: Allow the browser sandbox (Linux)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Tests (Linux)
         if: runner.os == 'Linux'
         run: dart test -j 2

@@ -29,7 +29,10 @@ jobs:
       - run: dart pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed .
       - run: dart analyze --fatal-infos
-      # The tests use the Chrome of the runner.
+      # Ubuntu 24.04 runners forbid the user namespaces the Edge sandbox needs, so
+      # Edge would abort on every start before the plugin passes it over.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # The tests use the browser of the runner.
       - run: dart test -j 2
       - name: Package and smoke test
         run: |
