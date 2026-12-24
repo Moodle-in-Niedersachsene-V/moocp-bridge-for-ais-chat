@@ -1,0 +1,17 @@
+{
+  "name": "Brücke für AIS.chat",
+  "shortName": "ais",
+  "version": "0.1.0",
+  "apiVersion": 3,
+  "tools": true,
+  "program": "ais.exe",
+  "publisher": "Inoffizielles Plugin, nicht von der FWU, nicht mit ihr verbunden. AIS.chat ist eine Marke der FWU.",
+  "description": "Inoffizielles Plugin: Die KI arbeitet mit Ihren Lernszenarien in AIS.chat, mit Ihrer Freigabe.",
+  "updateSources": ["matthiasgruenwald/moocp-bridge-for-ais-chat"],
+  "additionalAddresses": [],
+  "actions": [
+    {"id": "anmelden", "text": "Bei AIS.chat anmelden", "forAi": true, "timeout": 300},
+    {"id": "abmelden", "text": "Von AIS.chat abmelden"}
+  ],
+  "developmentPort": 47920
+}

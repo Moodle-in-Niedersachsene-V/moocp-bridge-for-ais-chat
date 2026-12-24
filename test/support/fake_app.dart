@@ -1,0 +1,71 @@
+// The played moocp app: the address for plugins (/v1/…). It records every
+// request and answers dialogs as the test says. Later tickets add the other
+// functions (freigabe, protokoll, arbeitsordner) as further cases in [_handle].
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+/// The call token the harness puts into `_meta`, as moocp does.
+const testCallToken = 'aufruf-testtoken';
+
+class FakeApp {
+  FakeApp._(this._server, this._key);
+
+  final HttpServer _server;
+  final String _key;
+
+  /// Every request as "METHOD path".
+  final requests = <String>[];
+
+  /// The hint dialogs the plugin asked for.
+  final hints = <Map<String, dynamic>>[];
+
+  /// Whether the teacher confirms a hint dialog with "OK".
+  bool confirmsHints = true;
+
+  /// The states reported to /v1/zustand, oldest first.
+  final states = <Map<String, dynamic>>[];
+
+  Uri get address => Uri.parse('http://127.0.0.1:${_server.port}');
+
+  static Future<FakeApp> start(String key) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final app = FakeApp._(server, key);
+    server.listen(app._handle);
+    return app;
+  }
+
+  Future<void> close() => _server.close(force: true);
+
+  Future<void> _handle(HttpRequest request) async {
+    final body = await utf8.decoder.bind(request).join();
+    final path = request.uri.path;
+    requests.add('${request.method} $path');
+    Future<void> answer(Object? json, [int status = HttpStatus.ok]) async {
+      request.response
+        ..statusCode = status
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode(json));
+      await request.response.close();
+    }
+
+    if (request.headers.value(HttpHeaders.authorizationHeader) !=
+        'Bearer $_key') {
+      return answer({'fehler': 'key'}, HttpStatus.unauthorized);
+    }
+    final data = (jsonDecode(body) as Map).cast<String, dynamic>();
+    switch (path) {
+      case '/v1/zustand':
+        states.add(data);
+        return answer({});
+      case '/v1/dialog/hinweis':
+        if (request.headers.value('Moocp-Aufruf') != testCallToken) {
+          return answer({'fehler': 'token'}, HttpStatus.forbidden);
+        }
+        hints.add(data);
+        return answer(confirmsHints ? {} : {'abgebrochen': true});
+      default:
+        return answer({'fehler': 'unknown'}, HttpStatus.notFound);
+    }
+  }
+}

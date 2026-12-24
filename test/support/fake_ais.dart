@@ -1,0 +1,145 @@
+// The played AIS.chat on http://localhost and the played sign-in provider on
+// http://127.0.0.1, a different host name as VIDIS is. The login page plays
+// the teacher ([teacher]), because the plugin never clicks. Later tickets add
+// pages with the same data-testids to [_ais].
+import 'dart:convert';
+import 'dart:io';
+
+/// What the teacher does in the sign-in window.
+enum Teacher { signsIn, waits }
+
+/// What the sign-in provider answers once the teacher signs in.
+enum Provider { accepts, fails, missingProfile }
+
+const sessionCookie = '__Secure-ais-chat-app.authjs.session-token';
+
+class FakeAis {
+  FakeAis._(this._aisServer, this._providerServer);
+
+  final HttpServer _aisServer;
+  final HttpServer _providerServer;
+
+  Teacher teacher = Teacher.signsIn;
+  Provider provider = Provider.accepts;
+
+  /// The VIDIS clearance (is_ai_chat_eligible) of the account.
+  bool eligible = true;
+
+  /// The session tokens AIS.chat currently accepts.
+  final sessions = <String>{};
+
+  /// Every request to AIS.chat as "METHOD path".
+  final requests = <String>[];
+
+  /// The cookie names of the last session check.
+  List<String> checkedCookies = [];
+
+  int _issued = 0;
+
+  Uri get address => Uri.parse('http://localhost:${_aisServer.port}');
+  Uri get _providerAddress =>
+      Uri.parse('http://127.0.0.1:${_providerServer.port}');
+
+  /// How often the sign-in page was opened.
+  int get loginPageVisits => requests.where((r) => r == 'GET /login').length;
+
+  static Future<FakeAis> start() async {
+    final ais = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final provider = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final fake = FakeAis._(ais, provider);
+    ais.listen(fake._ais);
+    provider.listen(fake._provider);
+    return fake;
+  }
+
+  Future<void> close() async {
+    await _aisServer.close(force: true);
+    await _providerServer.close(force: true);
+  }
+
+  Future<void> _ais(HttpRequest request) async {
+    final path = request.uri.path;
+    requests.add('${request.method} $path');
+    final response = request.response;
+    switch (path) {
+      case '/login':
+        final target = '$_providerAddress/authorize';
+        _html(response, '''
+<button data-testid="vidis-login-button"
+        onclick="location.href='$target'">Mit VIDIS einloggen</button>
+<script>
+${switch (teacher) {
+          // Only on the start page: after a failure the teacher reads it.
+          Teacher.signsIn => request.uri.hasQuery ? '' : "setTimeout(() => document.querySelector('button').click(), 100);",
+          Teacher.waits => '',
+        }}
+</script>''');
+      case '/login/error':
+        _html(response, 'Anmeldung nicht möglich');
+      case '/api/auth/callback/vidis':
+        final token = 'geheimes-testtoken-${++_issued}-${'x' * 40}';
+        sessions.add(token);
+        // Auth.js splits large tokens into numbered chunks.
+        final half = token.length ~/ 2;
+        for (final (i, part) in [
+          token.substring(0, half),
+          token.substring(half),
+        ].indexed) {
+          response.headers.add(
+            HttpHeaders.setCookieHeader,
+            '$sessionCookie.$i=$part; Path=/; Secure; HttpOnly; SameSite=Lax',
+          );
+        }
+        _redirect(response, '/');
+      case '/api/auth/session':
+        checkedCookies = [for (final c in request.cookies) c.name];
+        final chunks = {for (final c in request.cookies) c.name: c.value};
+        final token =
+            '${chunks['$sessionCookie.0']}${chunks['$sessionCookie.1']}';
+        response.headers.contentType = ContentType.json;
+        response.write(
+          jsonEncode(
+            sessions.contains(token)
+                ? {
+                    'user': {
+                      'id': 'erika-mustermann',
+                      'federalState': {'mandatoryCertificationTeacher': true},
+                    },
+                    'hasCompletedTraining': eligible,
+                  }
+                : null,
+          ),
+        );
+      case '/':
+        _html(response, 'AIS.chat');
+      default:
+        response.statusCode = HttpStatus.notFound;
+    }
+    await response.close();
+  }
+
+  Future<void> _provider(HttpRequest request) async {
+    final response = request.response;
+    response.headers.add(
+      HttpHeaders.setCookieHeader,
+      'anbieter-sitzung=nur-fuer-den-anbieter; Path=/',
+    );
+    _redirect(response, switch (provider) {
+      Provider.accepts => '$address/api/auth/callback/vidis?code=1',
+      Provider.fails => '$address/login?error=OAuthCallbackError',
+      Provider.missingProfile => '$address/login/error?profile_error=rolle',
+    });
+    await response.close();
+  }
+
+  static void _html(HttpResponse response, String body) {
+    response.headers.contentType = ContentType.html;
+    response.write('<!doctype html><meta charset="utf-8">$body');
+  }
+
+  static void _redirect(HttpResponse response, String location) {
+    response
+      ..statusCode = HttpStatus.found
+      ..headers.set(HttpHeaders.locationHeader, location);
+  }
+}

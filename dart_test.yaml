@@ -1,0 +1,3 @@
+# Every test starts the plugin and a real headless Chrome; keep memory low.
+concurrency: 2
+timeout: 5m
