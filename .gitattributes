@@ -1,0 +1,5 @@
+# Die Dateien des Plugin-Ordners sind auf jedem System gleich.
+plugin.json text eol=lf
+skills/** text eol=lf
+LICENSE text eol=lf
+*.sh text eol=lf

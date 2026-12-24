@@ -1,0 +1,22 @@
+// Excerpt of FWU-DE/ais-chat (AGPL-3.0), commit 01b22834.
+  selectedWebsitesCount,
+  onClearWebsites,
+}: WebSearchSelectedWebsitesFooterProps) {
+  const t = useTranslations('custom-chat.web-search');
+
+  const isLimitReached = selectedWebsitesCount >= MAX_WEB_SEARCH_INCLUDED_DOMAINS;
+
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <div className={cn('text-sm', isLimitReached ? 'text-destructive' : 'text-muted-foreground')}>
+        {t('websites-counter', {
+          count: selectedWebsitesCount,
+          max: MAX_WEB_SEARCH_INCLUDED_DOMAINS,
+        })}
+      </div>
+      <Button variant="link" size="sm" onClick={onClearWebsites}>
+        <TrashSimpleIcon />
+        {t('websites-clear-button')}
+      </Button>
+    </div>
+  );

@@ -1,0 +1,216 @@
+{
+  "custom-chat": {
+    "ai-label": {
+      "ai-simulated": "KI-simuliert"
+    },
+    "shared": {
+      "join-code": "Mit Code beitreten",
+      "enter-chat": "Zum Dialog",
+      "start-chat": "Dialog starten",
+      "invalid-code-toast": "Der Code der eingegeben wurde, ist entweder abgelaufen oder ungültig."
+    },
+    "chat": "Chatten",
+    "last-update": "Letzte Aktualisierung",
+    "duplicate": "Duplizieren",
+    "delete": "Löschen",
+    "save": "Speichern",
+    "duplicate-dialog": {
+      "title": "Duplikat erstellen?",
+      "description": "Soll ein Duplikat erstellt werden?",
+      "confirm": "Duplikat erstellen",
+      "cancel": "Abbrechen"
+    },
+    "image": {
+      "crop-image": "Bild ausschneiden",
+      "upload-image": "Bild hochladen",
+      "profile-picture": "Profilbild",
+      "toasts": {
+        "image-toast-success": "Das Bild wurde erfolgreich hochgeladen.",
+        "image-toast-error": "Das Bild konnte nicht hochgeladen werden."
+      }
+    },
+    "form": {
+      "saving": "Wird gespeichert...",
+      "save-error": "Speichern\nfehlgeschlagen",
+      "unsaved-changes": "Ungespeicherte\nÄnderungen",
+      "saved": "Gespeichert",
+      "tooltip": "Alle Änderungen werden automatisch gespeichert, sobald ein Eingabefeld verlassen wird."
+    },
+    "links": {
+      "empty-error": "Bitte eine URL eingeben.",
+      "duplicate-error": "Diese URL wurde bereits hinzugefügt",
+      "invalid-error": "Bitte eine gültige URL eingeben.",
+      "loading-error": "Die Webseite konnte nicht geladen werden.",
+      "saving-error": "Der Link auf die Webseite konnte nicht gespeichert werden.",
+      "delete-error": "Der Link auf die Webseite konnte nicht gelöscht werden.",
+      "aria-input": "URL eingeben",
+      "placeholder": "https://www.beispielwebseite.de/unterseite",
+      "add-link": "Link hinzufügen",
+      "aria-add-link": "Webseite hinzufügen",
+      "aria-delete": "Webseite {link} entfernen"
+    },
+    "model": {
+      "label": "Sprachmodell",
+      "placeholder": "Modell auswählen",
+      "no-models": "Keine Modelle verfügbar"
+    },
+    "share-with-learners": {
+      "title": "Mit Lernenden teilen",
+      "description": "<b>Wie viel des monatlichen Tokenvolumens</b> darf durch diesen Chat maximal verbraucht und <b>wie lange</b> darf er aktiv benutzt werden?",
+      "token-points": "Tokenvolumen",
+      "max-token-points": "Maximales Tokenvolumen",
+      "max-usage-time": "Maximale Nutzungszeit",
+      "share-not-possible": "Teilen nicht mehr möglich. Bitte die Einstellungen prüfen",
+      "token-points-left": "Verbleibendes Tokenvolumen für diesen Dialog",
+      "token-points-spent": "Aufgebraucht",
+      "usage-time-left": "Verbleibende Nutzungszeit",
+      "warning-token-points": "Bitte das Maximum des erlaubten Tokenvolumens neu setzen, damit die Lernenden ihre Chats fortsetzen können.",
+      "warning-usage-time": "Bitte Zeit verlängern, damit die Lernenden ihre Chats fortsetzen können.",
+      "warning-token-points-and-usage-time": "Bitte das Maximum des erlaubten Tokenvolumens neu setzen sowie Zeit verlängern, damit die Lernenden ihre Chats fortsetzen können.",
+      "session-will-be-closed": "Sitzung wird automatisch beendet in {time}",
+      "button-start": "Teilen",
+      "button-stop": "Stoppen",
+      "button-close-session": "Sitzung beenden",
+      "button-to-share-settings": "Zu den Einstellungen",
+      "stop-share-modal-title": "Sitzung beenden?",
+      "stop-share-modal-description": "Der Chat kann dann nicht mehr verlängert und wiederaufgenommen werden. Die Lernenden können ihre Chats nicht mehr fortsetzen.\n\nDie Lernenden können sich ihren Chat jedoch noch als Word-Datei herunterladen, sofern ihr Browser-Tab nicht geschlossen wurde.",
+      "button-to-share-page": "Teilen",
+      "share": "Teilen",
+      "maximum": "Maximum",
+      "minutes-count": "{count, plural, =1 {# Minute} other {# Minuten}}",
+      "days-count": "{count, plural, =1 {# Tag} other {# Tage}}",
+      "button-additional-time": "Verlängern",
+      "button-adjust-token-limit": "Maximum anpassen",
+      "additional-time-modal-title": "Nutzungszeit verlängern",
+      "additional-time-modal-description": "Um wie viel soll die Nutzungszeit für diesen Chat verlängert werden?",
+      "additional-time-modal-aria": "Zusätzliche Nutzungszeit auswählen",
+      "adjust-token-limit-modal-title": "Tokenvolumen anpassen",
+      "adjust-token-limit-modal-description": "Wie viel des monatlichen Tokenvolumens darf für diesen Chat maximal verbraucht werden?",
+      "adjust-token-limit-modal-aria": "Neues maximales Tokenvolumen auswählen",
+      "button-save": "Speichern"
+    },
+    "share-page": {
+      "go-to": "Gehe auf",
+      "enter-code": "Gib den Code ein.",
+      "open-chat": "Chat öffnen",
+      "use-qr": "Scanne den QR-Code.",
+      "copy-link": "Startlink kopieren",
+      "learning-scenario": {
+        "sub-header": "Lernszenario",
+        "back-button": "Zum Lernszenario",
+        "join": "Das Lernszenario beginnen"
+      },
+      "character": {
+        "sub-header": "Dialogpartner",
+        "back-button": "Zum Dialogpartner",
+        "join": "Dem Dialog beitreten"
+      }
+    },
+    "toasts": {
+      "share-toast-error": "Das Teilen konnte nicht aktiviert werden.",
+      "share-toast-success": "Erfolgreich zum Teilen freigegeben!",
+      "stop-share-toast-success": "Das Teilen wurde erfolgreich beendet.",
+      "stop-share-toast-error": "Das Teilen konnte nicht beendet werden.",
+      "add-time-toast-success": "Die zusätzliche Nutzungszeit wurde erfolgreich hinzugefügt.",
+      "add-time-toast-error": "Die zusätzliche Nutzungszeit konnte nicht hinzugefügt werden.",
+      "adjust-token-limit-toast-success": "Das maximale Tokenvolumen wurde erfolgreich angepasst.",
+      "adjust-token-limit-toast-error": "Das maximale Tokenvolumen konnte nicht angepasst werden."
+    },
+    "files-and-links": {
+      "heading": "Hintergrundwissen",
+      "heading-tooltip": "Hier können Dateien und Webseiten als Hintergrundwissen hinterlegt werden. Die KI bezieht dieses Wissen bei Bedarf in ihre Antworten mit ein.\n \nEs können bis zu 5 Dateien bzw. Links hinzugefügt werden.\n \nMögliche Dateiformate: {supported_formats}",
+      "files": "Dateien",
+      "links": "Links",
+      "links-tooltip": "Der Link wird einmalig zum Zeitpunkt des Hinzufügens gelesen.\nBitte jeweils konkrete Webseiten angeben (z.B. http://wikipedia.org/wiki/Astronomie). Nur http://wikipedia.org ist nicht ausreichend.",
+      "file-delete-error": "Fehler beim Löschen der Datei"
+    },
+    "instructions-example": {
+      "button": "Beispiel anzeigen",
+      "title": "Instruktionen: Beispielhafter Inhalt",
+      "close": "Schließen"
+    },
+    "didactic-commentary": {
+      "heading": "Didaktischer Kommentar",
+      "heading-tooltip-assistant": "Hier können Hinweise an andere Lehrkräfte gegeben werden, wie dieser Assistent eingesetzt werden kann.",
+      "heading-tooltip-character": "Hier können Hinweise an andere Lehrkräfte gegeben werden, wie dieser Dialogpartner eingesetzt werden kann.",
+      "heading-tooltip-learning-scenario": "Hier können Hinweise an andere Lehrkräfte gegeben werden, wie dieses Lernszenario eingesetzt werden kann.",
+      "toggle-aria-label": "Didaktischen Kommentar ein-/ausklappen",
+      "max-length": "Der didaktische Kommentar darf maximal {maxLength} Zeichen lang sein."
+    },
+    "license-information": {
+      "heading": "Lizenzinformationen",
+      "heading-tooltip": "Sofern erforderlich, können hier Lizenzinformationen zu verwendeten Medien angegeben werden.",
+      "toggle-aria-label": "Lizenzinformationen ein- oder ausklappen",
+      "copyright-link": "Übersicht zum Urheberrecht",
+      "max-length": "Die Lizenzinformationen dürfen maximal {maxLength} Zeichen lang sein."
+    },
+    "web-search": {
+      "heading": "Websuche für Aktuelles",
+      "heading-tooltip": "Falls aktiviert, sucht AIS.chat automatisch im Internet, sofern aktuelle Informationen nötig sind.",
+      "activated": "Aktiviert",
+      "deactivated": "Deaktiviert",
+      "scope-aria-label": "Umfang der Websuche",
+      "scope-all-web": "Gesamtes Web",
+      "scope-included-domains": "Nur nachfolgende Webseiten",
+      "websites-placeholder": "https://www.beispielwebseite.de/",
+      "websites-add": "Webseite hinzufügen",
+      "websites-aria-input": "Webseite eingeben",
+      "websites-aria-delete": "Webseite {website} entfernen",
+      "websites-empty-error": "Bitte eine URL eingeben.",
+      "websites-duplicate-error": "Diese URL wurde bereits hinzugefügt",
+      "websites-invalid-error": "Bitte eine gültige URL eingeben.",
+      "websites-counter": "{count} / {max} Webseiten",
+      "websites-clear-button": "Alle entfernen",
+      "websites-presets-load-error": "Fehler beim Laden der Webseitenpakete",
+      "presets-title": "Webseitenpakete",
+      "presets-title-unassigned": "Selbst hinzugefügt",
+      "presets-domain-count": "{count, plural, =1 {# Webseite} other {# Webseiten}}",
+      "presets-add-preset-button": "Paket hinzufügen"
+    },
+    "speech": {
+      "heading": "Sprachausgabe",
+      "heading-tooltip": "Falls aktiviert, können Antworten als Sprache ausgegeben werden.",
+      "activated": "Aktiviert",
+      "deactivated": "Deaktiviert",
+      "voice-label": "Stimme",
+      "voice-placeholder": "Stimme auswählen",
+      "voice-preview-label": "Stimme anhören",
+      "voice-preview-text": "Hallo, schön, dass du da bist. Wie kann ich dir heute helfen?",
+      "speech-only-label": "Nur Sprache, kein Text",
+      "speech-only-tooltip": "Falls aktiviert, werden die Antworten initial nur als Audio bereitgestellt. Über ein Text-Icon kann bei Bedarf der Text angezeigt werden."
+    }
+  },
+  "file-interaction": {
+    "upload": {
+      "upload-input-aria-label": "Datei hochladen",
+      "upload-file-button": "Datei hochladen",
+      "upload-file-button-disabled": "Es können maximal {max_files} Dateien hochgeladen werden",
+      "file-limit-reached": "Es können maximal {max_files} Dateien hochgeladen werden. {files_exceeded} Dateien wurden nicht hochgeladen.",
+      "image-limit-reached": "Es können maximal {max_images} Bilder hochgeladen werden. {images_exceeded} Bilder wurden nicht hochgeladen.",
+      "drop-area": "Dateien per Drag & Drop hier ablegen <b> ({supported_formats}) </b>",
+      "choice-word": "oder",
+      "uploading": "Wird hochgeladen..."
+    },
+    "delete": {
+      "button": "Datei löschen",
+      "modal-description": "Soll diese Datei wirklich dauerhaft gelöscht werden? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+      "modal-title": "Datei löschen",
+      "confirm": "Datei löschen"
+    },
+    "toasts": {
+      "upload-success": "Die Datei wurde erfolgreich hochgeladen",
+      "upload-error": "Die Datei konnte leider nicht hochgeladen werden. Bitte erneut versuchen.",
+      "file-too-large": "Die Datei {file_name} ist zu groß. Es sind maximal {max_file_size} MB erlaubt. Versuche die Datei zu verkleinern.",
+      "delete-from-form": "Die Datei wurde erfolgreich gelöscht",
+      "invalid-file-format": "Das Dateiformat wird nicht unterstützt, folgende Dateitypen können hochgeladen werden: {supported_formats}",
+      "file-limit-exceeded": "Es können maximal {max_files} Dateien hochgeladen werden.",
+      "download-error": "Die Datei konnte leider nicht heruntergeladen werden. Bitte erneut versuchen."
+    },
+    "download": {
+      "aria-label": "Datei herunterladen"
+    }
+  },
+  "sharing": {
+    "link": "Via Link"
+  }
+}

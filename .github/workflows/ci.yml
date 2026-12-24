@@ -1,0 +1,43 @@
+# Checks on every pull request and on main, on Linux only: the repository is
+# private, and minutes on Windows and macOS are expensive. Those systems are
+# built and checked by release.yml (version tags and manual runs).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: '3.14.0'
+      - run: dart pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      # Ubuntu 24.04 runners forbid the user namespaces the Edge sandbox needs, so
+      # Edge would abort on every start before the plugin passes it over.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # The tests use the browser of the runner.
+      - run: dart test -j 2
+      - name: Package and smoke test
+        run: |
+          set -euo pipefail
+          bash paket.sh release
+          mkdir -p build/unpacked
+          unzip -q release/*.moocp -d build/unpacked
+          dart run tool/smoke.dart build/unpacked
