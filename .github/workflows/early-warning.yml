@@ -1,0 +1,40 @@
+# Early warning (ticket #7): does the main of FWU-DE/ais-chat still have what
+# the plugin relies on? Findings become an issue.
+name: Frühwarnung AIS.chat
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: early-warning
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: FWU-DE/ais-chat
+          ref: main
+          path: ais-chat
+          persist-credentials: false
+          sparse-checkout: |
+            apps/chat-bot/src
+            apps/chat-bot/messages
+            packages/ui/src/components
+            packages/shared/src
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+      - run: dart pub get --enforce-lockfile
+      - run: dart tool/early_warning.dart ais-chat --issue
+        env:
+          GH_TOKEN: ${{ github.token }}
