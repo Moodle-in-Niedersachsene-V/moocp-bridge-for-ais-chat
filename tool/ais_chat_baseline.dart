@@ -2,7 +2,6 @@
 // beyond this is new: the early warning reports it, so that someone decides
 // whether the plugin needs it. What the plugin uses is in lib/src/testids.dart.
 const knownTestIds = {
-  'add-additional-time-confirm-button',
   'add-prompt-suggestion-*-button',
   'adjust-token-limit-button',
   'ai-badge',
@@ -34,18 +33,11 @@ const knownTestIds = {
   'qr-code',
   'speech-only-switch',
   'speech-voice-select',
-  'stop-share-button',
   'stop-share-cancel-button',
-  'stop-share-confirm-button',
   'stop-share-dialog',
   'stop-share-dialog-description',
   'stop-share-dialog-title',
   'token-points-left-ring',
-  'token-points-option-*',
-  'token-points-option-max',
-  'token-points-select',
-  'usage-time-option-*',
-  'usage-time-select',
 };
 
 const knownFormFields = {

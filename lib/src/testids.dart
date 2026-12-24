@@ -36,11 +36,26 @@ enum TestId {
   speechOnly('speech-only-switch'),
   startShare('start-share-button'),
   addShareTime('add-additional-time-button'),
+  addShareTimeConfirm('add-additional-time-confirm-button'),
+  stopShare('stop-share-button'),
+  stopShareConfirm('stop-share-confirm-button'),
+  usageTimeSelect('usage-time-select'),
+  tokenPointsSelect('token-points-select'),
+  tokenPointsMax('token-points-option-max'),
   // Share page /learning-scenarios/editor/<id>/share
   joinCode('join-code');
 
   const TestId(this.id);
   final String id;
+}
+
+/// Testids that end in a value: of the options of the two share selects.
+enum TestIdPrefix {
+  usageTimeOption('usage-time-option-'),
+  tokenPointsOption('token-points-option-');
+
+  const TestIdPrefix(this.prefix);
+  final String prefix;
 }
 
 /// The places without a testid: elements found by an `aria-label`, so by a

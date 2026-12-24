@@ -57,7 +57,7 @@ class Scenario {
   List<String> links;
 
   /// Null: never shared. In the past: expired, still extendable for two hours.
-  final DateTime? shareExpires;
+  DateTime? shareExpires;
   final String inviteCode;
 
   bool hasLinkAccess;
@@ -144,6 +144,20 @@ extension _Pages on FakeAis {
         ),
       );
       response.write(id);
+      return response.close();
+    }
+    final action = request.uri.pathSegments.last;
+    if (const ['share', 'extend', 'unshare'].contains(action)) {
+      if (!_changeShare(s, action, data)) {
+        response.statusCode = HttpStatus.internalServerError;
+      } else if (action == 'extend') {
+        response.write(
+          jsonEncode({
+            'label': 'Verbleibende Freigabezeit: ${_duration(s.secondsLeft)}',
+            'locked': s.secondsLeft >= 100 * _day * 60,
+          }),
+        );
+      }
       return response.close();
     }
     final field = '${data['field']}';
@@ -280,16 +294,6 @@ setTimeout(() => {
   }
 
   String _editor(Scenario s) {
-    final shared = s.shareExpires != null;
-    final expired = shared && s.secondsLeft == 0;
-    final sharing = shared
-        ? '<div><select><option>10 %</option></select>${_countdown(s)}'
-              '<button type="button" data-testid="add-additional-time-button">'
-              'Verlängern</button>'
-              '<button type="button" data-testid="open-share-page-button" '
-              '${expired ? 'disabled' : ''}>Teilen-Seite</button></div>'
-        : '<div><button type="button" data-testid="start-share-button">'
-              'Starten</button></div>';
     final data = jsonEncode({
       'id': s.id,
       'name': s.name,
@@ -319,6 +323,7 @@ setTimeout(() => {
       'webSearchAvailable': webSearchAvailable,
       'speechAvailable': speechAvailable,
       'hydration': _hydration,
+      ..._shareData,
     }).replaceAll('<', r'\u003c');
     final area = [
       for (final (field, value) in [
@@ -353,7 +358,7 @@ setTimeout(() => {
     return '''
 <div id="status"><span data-testid="autosave-saved">Gespeichert</span></div>
 <button type="button" data-testid="custom-chat-duplicate-button">Duplizieren</button>
-$sharing
+${_shareSection(s)}
 <div data-slot="card-content"><div>${s.hasPicture ? '<img alt="Profilbild" src="data:,alt">' : ''}</div>
 <div><input type="file" accept="image/jpeg, image/png, image/webp" style="display:none"></div></div>
 <form onsubmit="return false">
@@ -375,7 +380,7 @@ ${collapsible('didactic-commentary', s.didacticCommentary)}
 ${collapsible('license-information', s.licenseInformation)}
 </form>
 <script>const data = $data;</script>
-<script>$_editorScript</script>''';
+<script>$_editorScript$_shareScript</script>''';
   }
 
   String _sharePage(Scenario s) {
@@ -629,6 +634,7 @@ setTimeout(() => {
   sharing();
   duplicate();
   picture();
+  shareSection();
   for (const name of ['didactic-commentary', 'license-information']) {
     const button = $('[data-testid=' + name + '-toggle]');
     button.addEventListener('click', () => {

@@ -27,6 +27,8 @@ const _limits =
     'custom-chat-share-with-learners-limit-params.ts';
 const _const = '$_app/const.ts';
 const _imageUpload = '$_customChat/custom-chat-image-upload.tsx';
+const _shareConst = 'packages/shared/src/sharing/const.ts';
+const _share = '$_customChat/share-with-learners';
 
 /// Where new testids matter. Testids in use may also sit in [_generic].
 const _own = [_scenarios, _customChat, _overview];
@@ -105,6 +107,26 @@ const _anchors = [
     '$_scenarios/editor/[learningScenarioId]/share/page.tsx',
     r'',
     'Teilen-Seite',
+  ),
+  (
+    '$_share/custom-chat-share-with-learners.tsx',
+    r'toast\.success[^\n]*\n\s*router\.push\(shareUILink\)',
+    'Teilen-Seite nach dem Start',
+  ),
+  (
+    '$_share/custom-chat-extend-share-expiration-dialog.tsx',
+    r'<DialogContent>[\s\S]*<TimeLimitSelect[\s\S]*</DialogContent>',
+    'Dauer-Auswahl im Verlängern-Dialog',
+  ),
+  (
+    '$_share/custom-chat-extend-share-expiration-dialog.tsx',
+    r'if \(result\.success[^{]*\{[^}]*setOpen\(false\)',
+    'Verlängern-Dialog schließt bei Erfolg',
+  ),
+  (
+    '$_share/custom-chat-stop-share-button.tsx',
+    r'if \(result\.success\) \{[^}]*setOpen\(false\)',
+    'Beenden-Dialog schließt bei Erfolg',
   ),
   (
     '$_app/app/(unauth)/ua/learning-scenarios/[learningScenarioId]/dialog/'
@@ -245,7 +267,10 @@ List<String> _testIds(String root) {
         return RegExp(r'^\d*$').hasMatch(value) || values.contains("'$value'");
       });
 
-  final used = {for (final testId in TestId.values) testId.id};
+  final used = {
+    for (final testId in TestId.values) testId.id,
+    for (final testId in TestIdPrefix.values) '${testId.prefix}*',
+  };
   return [
     for (final id in used)
       if (!defined.contains(id) && !fromTemplate(id)) 'Testid fehlt: `$id`',
@@ -352,9 +377,19 @@ int? _number(String source, String name) => int.tryParse(
       '',
 );
 
+/// The value of `name = 2 * 60;`.
+int? _product(String source, String name) => RegExp('\\b$name = ([0-9_* ]+);')
+    .firstMatch(source)?[1]
+    ?.split('*')
+    .fold<int>(
+      1,
+      (a, b) => a * (int.tryParse(b.trim().replaceAll('_', '')) ?? 0),
+    );
+
 List<String> _values(String root) {
   final limits = _read(root, _limits);
   final constants = _read(root, _const);
+  final shared = _read(root, _shareConst);
   final accept = RegExp('accept="(image/[^"]*)"')
       .firstMatch(_read(root, _imageUpload))?[1];
   return [
@@ -378,6 +413,16 @@ List<String> _values(String root) {
         'Standard-Token-Limit (%)',
         defaultTokenLimitPercentage,
         _number(limits, 'DefaultTokenPointsPercentageLimit'),
+      ),
+      (
+        'Längste Teilen-Dauer (Minuten)',
+        maxShareMinutes,
+        _product(shared, 'MAX_SHARE_USAGE_TIME_LIMIT_IN_MINUTES'),
+      ),
+      (
+        'Verlängern nur unter (Sekunden Restzeit)',
+        extendableBelowMinutes * 60,
+        _product(shared, 'MAX_EXTENDABLE_USAGE_TIME_IN_SECONDS'),
       ),
       (
         'Dateitypen für Material',
