@@ -167,6 +167,7 @@ List<String> facts({
   required Before before,
   required Map<String, Object> values,
   String? picture,
+  List<String>? material,
 }) {
   final fields = before.fields;
   final publishing = [
@@ -196,8 +197,11 @@ List<String> facts({
         '${shortened(after('schülerauftrag'), 200)}',
     'Anweisungen (Prompt)${values.containsKey('anweisungen') ? ' (neu, ' : ' (unverändert, '}'
         '${prompt.length} Zeichen): ${shortened(prompt, 300)}',
-    'Material (unverändert): '
-        '${files.isEmpty && links.isEmpty ? 'keines' : shortened([...files, ...links].join(', '), 200)}',
+    ...material ??
+        [
+          'Material (unverändert): '
+              '${files.isEmpty && links.isEmpty ? 'keines' : shortened([...files, ...links].join(', '), 200)}',
+        ],
     if (picture != null) 'Bild (neu): ${shortened(picture, 60)}',
     for (final MapEntry(key: field, value: value) in values.entries)
       if (!const {

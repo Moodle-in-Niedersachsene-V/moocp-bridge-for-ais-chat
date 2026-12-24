@@ -26,6 +26,7 @@ const _limits =
     '$_customChat/share-with-learners/'
     'custom-chat-share-with-learners-limit-params.ts';
 const _const = '$_app/const.ts';
+const _inputLimits = '$_app/configuration-text-inputs/const.ts';
 const _imageUpload = '$_customChat/custom-chat-image-upload.tsx';
 
 /// Where new testids matter. Testids in use may also sit in [_generic].
@@ -65,6 +66,21 @@ const _anchors = [
     '$_ui/multiple-select-dropdown.tsx',
     r'<li[^>]*>\s*<DropdownMenuCheckboxItem',
     'Filteroptionen als `li [role=menuitemcheckbox]`',
+  ),
+  (
+    '$_customChat/files-and-links/custom-chat-files-and-links.tsx',
+    r'<CardContent>\s*<CustomChatLinks\b',
+    'Links in eigener Karte',
+  ),
+  (
+    '$_ui/card.tsx',
+    r'data-slot="card-content"',
+    'Karteninhalt mit `data-slot="card-content"`',
+  ),
+  (
+    '$_ui/chip.tsx',
+    r'href=\{href\}[\s\S]*<button\b',
+    'Entfernen-Knopf neben dem Link',
   ),
   (
     '$_customChat/web-search/web-search-scope-options.tsx',
@@ -355,6 +371,7 @@ int? _number(String source, String name) => int.tryParse(
 List<String> _values(String root) {
   final limits = _read(root, _limits);
   final constants = _read(root, _const);
+  final inputs = _read(root, _inputLimits);
   final accept = RegExp('accept="(image/[^"]*)"')
       .firstMatch(_read(root, _imageUpload))?[1];
   return [
@@ -398,6 +415,21 @@ List<String> _values(String root) {
                 for (final type in accept.split(','))
                   type.trim().replaceFirst('image/', ''),
               ],
+      ),
+      (
+        'Dateien je Lernszenario',
+        maxMaterialFiles,
+        _number(inputs, 'NUMBER_OF_FILES_LIMIT_FOR_SHARED_CHAT'),
+      ),
+      (
+        'Links je Lernszenario',
+        maxLinks,
+        _number(inputs, 'NUMBER_OF_LINKS_LIMIT_FOR_SHARED_CHAT'),
+      ),
+      (
+        'Längster Link (Zeichen)',
+        maxLinkLength,
+        _number(inputs, 'TEXT_INPUT_FIELDS_LENGTH_LIMIT'),
       ),
       (
         'Größte Dateigröße (Byte)',

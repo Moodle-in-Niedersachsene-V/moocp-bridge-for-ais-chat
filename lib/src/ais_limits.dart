@@ -21,5 +21,10 @@ const imageExtensions = ['jpeg', 'jpg', 'png', 'svg', 'webp'];
 /// Types of the picture of a scenario (as in `image/<type>`).
 const avatarImageTypes = ['jpeg', 'png', 'webp'];
 
+/// Material per learning scenario, and the longest link.
+const maxMaterialFiles = 5;
+const maxLinks = 5;
+const maxLinkLength = 500;
+
 /// Largest file AIS.chat takes.
 const maxFileBytes = 20000000;

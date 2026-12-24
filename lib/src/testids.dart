@@ -32,6 +32,8 @@ enum TestId {
   autosaveSaved('autosave-saved'),
   duplicate('custom-chat-duplicate-button'),
   duplicateConfirm('custom-chat-confirm-button'),
+  // The delete button of a file; its confirmation is [duplicateConfirm].
+  deleteButton('custom-chat-delete-button'),
   voiceSelect('speech-voice-select'),
   speechOnly('speech-only-switch'),
   startShare('start-share-button'),

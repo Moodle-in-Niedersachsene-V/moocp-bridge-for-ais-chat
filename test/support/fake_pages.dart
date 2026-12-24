@@ -189,6 +189,12 @@ extension _Pages on FakeAis {
       case 'picture':
         s.picture = '$value';
         s.hasPicture = true;
+      case 'add-file':
+        s.files = [...s.files, '$value'];
+      case 'remove-file':
+        s.files = [...s.files]..remove('$value');
+      case 'links':
+        s.links = (value as List).cast<String>();
       default:
         s.filters[field] = (value as List).cast<String>();
     }
@@ -318,6 +324,8 @@ setTimeout(() => {
       },
       'webSearchAvailable': webSearchAvailable,
       'speechAvailable': speechAvailable,
+      'files': s.files,
+      'links': s.links,
       'hydration': _hydration,
     }).replaceAll('<', r'\u003c');
     final area = [
@@ -339,16 +347,6 @@ setTimeout(() => {
         '<button type="button" data-testid="$id" aria-expanded="false">'
             '<span>Bitte auswählen</span></button>',
     ].join();
-    final files = [
-      for (final file in s.files)
-        '<div><div><span title="${_escape(file)}">${_escape(file.split('.').first)}</span></div>'
-            '<div><button type="button" aria-label="Datei löschen">×</button></div></div>',
-    ].join();
-    final links = [
-      for (final link in s.links)
-        '<span><a href="${_escape(link)}">${_escape(Uri.parse(link).host)}</a>'
-            '<button type="button" aria-label="Webseite entfernen">×</button></span>',
-    ].join();
     final title = _escape(s.name);
     return '''
 <div id="status"><span data-testid="autosave-saved">Gespeichert</span></div>
@@ -360,10 +358,7 @@ $sharing
 <input data-testid="learning-scenario-name-input" data-field="name" value="$title">
 $area
 <button type="button" role="combobox" data-testid="model-select"><span></span></button>
-<div><div><div><input type="file" multiple style="display:none"></div></div>
-<div>$files</div></div>
-<div><div><input type="url" aria-label="URL eingeben"><button type="button" aria-label="Webseite hinzufügen">+</button></div>
-<div>$links</div></div>
+$_material
 <div id="web"></div>
 <div id="speech"></div>
 <button type="button" role="checkbox" data-testid="school-sharing-checkbox" aria-checked="${s.isSchoolShared}" disabled>✓</button>
@@ -375,7 +370,7 @@ ${collapsible('didactic-commentary', s.didacticCommentary)}
 ${collapsible('license-information', s.licenseInformation)}
 </form>
 <script>const data = $data;</script>
-<script>$_editorScript</script>''';
+<script>$_editorScript$_materialScript</script>''';
   }
 
   String _sharePage(Scenario s) {
@@ -533,6 +528,7 @@ function webSearch() {
     for (const domain of data['web-domains']) {
       const chip = element('<span><a></a><button type="button">×</button></span>');
       chip.firstElementChild.textContent = domain;
+      chip.firstElementChild.href = 'https://' + domain;
       chip.lastElementChild.setAttribute('aria-label', 'Webseite ' + domain + ' entfernen');
       chip.lastElementChild.addEventListener('click', () =>
         changed(data['web-domains'].filter((value) => value !== domain)));
@@ -629,6 +625,7 @@ setTimeout(() => {
   sharing();
   duplicate();
   picture();
+  material();
   for (const name of ['didactic-commentary', 'license-information']) {
     const button = $('[data-testid=' + name + '-toggle]');
     button.addEventListener('click', () => {

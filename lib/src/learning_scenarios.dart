@@ -141,6 +141,11 @@ const collapsible = {
 /// A JavaScript expression for the element of [id].
 String element(TestId id) => 'byId(${jsonEncode(id.id)})';
 
+/// The card of the links: the chips are not next to the input, and the web
+/// search has chips of the same kind.
+final linkBox =
+    'byLabel("${Label.linkInput.text}")?.closest(\'[data-slot="card-content"]\')';
+
 /// The elements found without a testid.
 final linkSharingBox =
     'document.querySelector(\'[role="checkbox"]'
@@ -200,6 +205,7 @@ Future<EditorState> readEditor(AisPage page, String step) async {
 ${jsonEncode([for (final t in required) t.id])}.find((id) => !byId(id))
   ?? (!byLabel(${jsonEncode(Label.linkInput.text)}) ? ${jsonEncode(Label.linkInput.text)}
   : !$linkSharingBox ? ${jsonEncode(Label.linkSharing.text)}
+  : !$linkBox ? 'data-slot="card-content"'
   : !document.querySelector('input[type=file][multiple]') ? 'input[type=file]'
   : null)''');
   if (missing is String) throw PageChanged(step, missing);
@@ -226,9 +232,8 @@ ${jsonEncode([for (final t in required) t.id])}.find((id) => !byId(id))
     while (row && !row.querySelector('span[title]')) row = row.parentElement;
     return row?.querySelector('span[title]').getAttribute('title') ?? null;
   }),
-  // The chips follow the row of the link input.
-  links: [...byLabel('${Label.linkInput.text}').closest('div').parentElement
-    .querySelectorAll('a[href]')].map((a) => a.getAttribute('href')),
+  links: [...($linkBox?.querySelectorAll('a[href]') ?? [])]
+    .map((a) => a.getAttribute('href')),
   'didaktischerKommentar': ${value(TestId.didacticCommentaryInput)},
   lizenzangaben: ${value(TestId.licenseInformationInput)},
   timer: ${element(TestId.countdownTimer)}?.getAttribute('aria-label') ?? null,
@@ -278,6 +283,7 @@ Future<Map<String, Object?>> _webSearch(AisPage page, String step) async {
   return {
     websuche: on,
     websucheSeiten: !limited ? [] : [...document.querySelectorAll('button[aria-label]')]
+      .filter((button) => !$linkBox?.contains(button))
       .map((button) => button.getAttribute('aria-label'))
       .filter((label) => label.startsWith(before) && label.endsWith(after))
       .map((label) => label.slice(before.length, label.length - after.length)),

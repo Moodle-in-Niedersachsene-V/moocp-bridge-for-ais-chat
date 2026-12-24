@@ -6,11 +6,13 @@ import 'dart:io';
 import 'package:mcp_dart/mcp_dart.dart';
 
 import 'account.dart';
+import 'ais_limits.dart';
 import 'app.dart';
 import 'changes.dart';
 import 'editing.dart';
 import 'errors.dart';
 import 'learning_scenarios.dart';
+import 'material.dart';
 import 'page.dart';
 import 'problem.dart';
 import 'writing.dart';
@@ -106,6 +108,42 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
       return readScenario(page, scenario.id);
     }),
   );
+
+  for (final (name, title, remove) in [
+    ('ais_material_hinzufuegen', 'Material hinzufügen', false),
+    ('ais_material_entfernen', 'Material entfernen', true),
+  ]) {
+    tool(
+      name,
+      title: title,
+      description:
+          '${remove ? 'Entfernt Dateien und Links aus' : 'Hängt Dateien und Links an'} '
+          'einem eigenen Lernszenario in AIS.chat. Die Lehrkraft gibt vorher '
+          'frei. Schlägt es fehl, nicht ungeprüft wiederholen.',
+      properties: {
+        'szenario': JsonSchema.string(
+          description: 'Kennung, Name (auch ein Teil davon) oder „letztes“.',
+        ),
+        'dateien': JsonSchema.array(
+          items: JsonSchema.string(),
+          description: remove
+              ? 'Dateinamen, wie ais_lernszenario_lesen sie nennt.'
+              : 'Dateien im Ordner plugin-ais des Arbeitsordners (höchstens '
+                    '20 MB, 5 je Szenario): ${documentExtensions.join(', ')}. '
+                    'Bilder nimmt AIS.chat hier nicht.',
+        ),
+        'links': JsonSchema.array(
+          items: JsonSchema.string(),
+          description: 'Vollständige Adressen (https://…), 5 je Szenario.',
+        ),
+        'zusammenfassung': _writeProperties['zusammenfassung']!,
+      },
+      required: const ['szenario'],
+      readOnly: false,
+      destructive: remove,
+      run: (arguments, call) => call.material(name, title, remove, arguments),
+    );
+  }
 
   tool(
     'ais_lernszenario_aendern',
@@ -384,6 +422,61 @@ class _Call {
     use,
     cancelled: cancelled,
   );
+
+  /// Attaches or removes material, after an approval.
+  Future<Object?> material(
+    String tool,
+    String title,
+    bool remove,
+    Map<String, dynamic> arguments,
+  ) async {
+    final change = await parseMaterial(
+      arguments,
+      remove: remove,
+      folder: () => app.workFolder(call: token),
+    );
+    return onPage((page) async {
+      final scenario = await choose(
+        await listScenarios(page),
+        '${arguments['szenario'] ?? ''}'.trim(),
+      );
+      final id = scenario.id;
+      await openEditor(page, id, title);
+      final editor = await readEditor(page, title);
+      checkMaterial(change, editor);
+      await requireApproval(
+        app,
+        call: token,
+        title: title,
+        facts: facts(
+          action: title,
+          scenario: 'Szenario: ${scenario.name} (Kennung $id)',
+          before: Before(editor, editor.fields),
+          values: const {},
+          material: await materialFacts(change, editor),
+        ),
+        aiSummary: arguments['zusammenfassung']?.toString(),
+        cancelled: cancelled,
+      );
+      final record = WriteRecord(tool)..scenarioId = id;
+      return logged(app, token, record, () async {
+        // The teacher may have taken a while.
+        await openEditor(page, id, title);
+        checkMaterial(change, await readEditor(page, title));
+        await writeMaterial(page, id, change, record, title);
+        final (:files, :links) = materialOf(await readEditor(page, title));
+        return {
+          'kennung': id,
+          'name': scenario.name,
+          'geändert': record.done,
+          'geprüft': true,
+          'dateien': files,
+          'links': links,
+          'editorLink': '${page.base.resolve('$editorPath/$id')}',
+        };
+      });
+    });
+  }
 
   /// The scenario [wanted] names: an id, "letztes" or a name. With several
   /// matches the teacher chooses.

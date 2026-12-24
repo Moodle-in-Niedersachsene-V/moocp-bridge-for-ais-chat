@@ -5,6 +5,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+part 'fake_material.dart';
 part 'fake_pages.dart';
 
 /// What the teacher does in the sign-in window.
