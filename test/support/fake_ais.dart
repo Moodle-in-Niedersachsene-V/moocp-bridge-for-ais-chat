@@ -45,7 +45,7 @@ class FakeAis {
   /// AIS.chat ends the session (backchannel logout) when an editor is opened.
   bool logsOutInEditor = false;
 
-  /// What was written, in order: "<id> <field>" or "duplicate <id>".
+  /// What was written, in order: `<id> <field>` or `duplicate <id>`.
   final writes = <String>[];
 
   /// Fields whose saving fails.

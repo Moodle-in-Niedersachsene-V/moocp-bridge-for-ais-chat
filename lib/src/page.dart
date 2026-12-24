@@ -91,6 +91,9 @@ class AisPage {
 
   Uri get base => _pages.base;
 
+  /// How long an element may take to appear or react.
+  Duration get stepTimeout => _pages.stepTimeout;
+
   Future<void> open(String path) async {
     // Marks the old document, so that nothing of it is taken for the new one.
     await _browser.evaluate('window.__aisOld = true');
@@ -103,7 +106,8 @@ class AisPage {
   Future<Object?> _evaluate(String expression) =>
       _browser.evaluate(_script(expression));
 
-  String _script(String expression) => '''
+  String _script(String expression) =>
+      '''
 (() => {
   const byId = (id) => document.querySelector('[data-testid="' + id + '"]');
   const allById = (id, root = document) =>
@@ -156,11 +160,7 @@ class AisPage {
     final deadline = DateTime.now().add(_pages.stepTimeout);
     while (await _poll(check, Duration.zero) == null) {
       if (DateTime.now().isAfter(deadline)) throw PageChanged(step, id.id);
-      await clickOnce(
-        'byId(${jsonEncode(id.id)})',
-        step: step,
-        missing: id.id,
-      );
+      await clickOnce('byId(${jsonEncode(id.id)})', step: step, missing: id.id);
       await _poll(check, const Duration(seconds: 1));
     }
   }

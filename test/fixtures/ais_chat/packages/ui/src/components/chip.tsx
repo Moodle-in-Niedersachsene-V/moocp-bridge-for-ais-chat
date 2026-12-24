@@ -6,3 +6,9 @@
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.currentTarget.blur()} // closes the tooltip after navigation
+          {onDelete && (
+            <button
+              type="button"
+              disabled={isProcessing}
+              data-icon="inline-end"
+              aria-label={ariaDeleteLabel}

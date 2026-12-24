@@ -209,5 +209,8 @@
     "download": {
       "aria-label": "Datei herunterladen"
     }
+  },
+  "sharing": {
+    "link": "Via Link"
   }
 }

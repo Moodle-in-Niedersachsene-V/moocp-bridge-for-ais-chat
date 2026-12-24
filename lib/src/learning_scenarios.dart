@@ -116,7 +116,8 @@ Future<List<ScenarioSummary>> listScenarios(AisPage page) async {
   ];
 }
 
-const _filters = {
+/// The filters of the editor, by their name in answers and arguments.
+const filterFields = {
   'schulform': TestId.schoolTypeFilter,
   'klassenstufe': TestId.gradeRangeFilter,
   'fach': TestId.subjectFilter,
@@ -125,12 +126,40 @@ const _filters = {
   'sprache': TestId.languageFilter,
 };
 
-/// Everything the editor of the scenario [id] shows, as the answer for the AI.
-Future<Map<String, Object?>> readScenario(AisPage page, String id) async {
-  const step = 'Lernszenario lesen';
+/// Long text fields that are collapsed (and not there) while empty.
+const collapsible = {
+  'didaktischerKommentar': (
+    TestId.didacticCommentaryToggle,
+    TestId.didacticCommentaryInput,
+  ),
+  'lizenzangaben': (
+    TestId.licenseInformationToggle,
+    TestId.licenseInformationInput,
+  ),
+};
+
+/// A JavaScript expression for the element of [id].
+String element(TestId id) => 'byId(${jsonEncode(id.id)})';
+
+/// The elements found without a testid.
+final linkSharingBox =
+    'document.querySelector(\'[role="checkbox"]'
+    '[aria-label="${Label.linkSharing.text}"]\')';
+final webSearchSwitch =
+    'document.querySelector(\'[role="switch"]'
+    '[aria-label="${Label.webSearch.text}"]\')';
+final speechSwitch =
+    'document.querySelector(\'[role="switch"]'
+    '[aria-label="${Label.speech.text}"]\')';
+const pictureInput =
+    'document.querySelector(\'input[type=file][accept^="image"]\')';
+
+/// Opens the editor of the scenario [id] and waits until it can be used: the
+/// server renders the values, the rest works only after hydration.
+Future<void> openEditor(AisPage page, String id, String step) async {
   await page.open('$editorPath/$id');
   await page.waitForId(TestId.nameInput, step: step);
-  // The server renders the values; the model appears with hydration.
+  // The model appears with hydration.
   await page.waitForId(
     TestId.modelSelect,
     step: step,
@@ -142,7 +171,22 @@ Future<Map<String, Object?>> readScenario(AisPage page, String id) async {
     step: step,
     missing: TestId.startShare.id,
   );
+}
 
+/// What an open editor shows.
+class EditorState {
+  EditorState(this.fields, this.share);
+
+  /// The fields by their name in answers, without filters.
+  final Map<String, Object?> fields;
+  final Share? share;
+
+  bool get isPublished =>
+      fields['mitSchuleGeteilt'] == true || fields['linkZugang'] == true;
+}
+
+/// Everything of the open editor but the filters.
+Future<EditorState> readEditor(AisPage page, String step) async {
   // Elements that must be there, by testid or else by their label.
   final required = [
     TestId.descriptionInput,
@@ -150,16 +194,17 @@ Future<Map<String, Object?>> readScenario(AisPage page, String id) async {
     TestId.studentExerciseInput,
     TestId.didacticCommentaryToggle,
     TestId.licenseInformationToggle,
-    ..._filters.values,
+    ...filterFields.values,
   ];
   final missing = await page.read('''
 ${jsonEncode([for (final t in required) t.id])}.find((id) => !byId(id))
   ?? (!byLabel(${jsonEncode(Label.linkInput.text)}) ? ${jsonEncode(Label.linkInput.text)}
+  : !$linkSharingBox ? ${jsonEncode(Label.linkSharing.text)}
   : !document.querySelector('input[type=file][multiple]') ? 'input[type=file]'
   : null)''');
   if (missing is String) throw PageChanged(step, missing);
 
-  String value(TestId id) => "(byId('${id.id}')?.value ?? null)";
+  String value(TestId id) => '(${element(id)}?.value ?? null)';
   final fields =
       (await page.read('''
 ({
@@ -168,12 +213,12 @@ ${jsonEncode([for (final t in required) t.id])}.find((id) => !byId(id))
   beschreibung: ${value(TestId.descriptionInput)},
   anweisungen: ${value(TestId.instructionsInput)},
   'schülerauftrag': ${value(TestId.studentExerciseInput)},
-  modell: byId('${TestId.modelSelect.id}').textContent.trim(),
+  modell: ${element(TestId.modelSelect)}.textContent.trim(),
   // Not every federal state offers sharing with the school.
-  mitSchuleGeteilt: byId('${TestId.schoolSharing.id}')
+  mitSchuleGeteilt: ${element(TestId.schoolSharing)}
     ?.getAttribute('aria-checked') ?? null,
-  bild: !!document.querySelector('input[type=file][accept^="image"]')
-    ?.parentElement.parentElement.querySelector('img'),
+  linkZugang: $linkSharingBox.getAttribute('aria-checked') === 'true',
+  bild: !!$pictureInput?.parentElement.parentElement.querySelector('img'),
   // Each file row has a delete button and the full name as a title.
   dateien: [...document.querySelectorAll(
       '[aria-label="${Label.deleteFile.text}"]')].map((button) => {
@@ -186,44 +231,95 @@ ${jsonEncode([for (final t in required) t.id])}.find((id) => !byId(id))
     .querySelectorAll('a[href]')].map((a) => a.getAttribute('href')),
   'didaktischerKommentar': ${value(TestId.didacticCommentaryInput)},
   lizenzangaben: ${value(TestId.licenseInformationInput)},
-  timer: byId('${TestId.countdownTimer.id}')?.getAttribute('aria-label') ?? null,
+  timer: ${element(TestId.countdownTimer)}?.getAttribute('aria-label') ?? null,
 })'''))!
           as Map<String, dynamic>;
   final share = Share.parse(fields.remove('timer'));
   if (share == null &&
-      await page.read("!!byId('${TestId.addShareTime.id}')") == true) {
+      await page.read('!!${element(TestId.addShareTime)}') == true) {
     throw PageChanged(step, TestId.countdownTimer.id);
   }
   final school = fields.remove('mitSchuleGeteilt');
   if (school != null) fields['mitSchuleGeteilt'] = school == 'true';
   // The author field only exists while the scenario is shared.
   if (fields['autor'] == null) {
-    if (school == 'true') throw PageChanged(step, TestId.authorInput.id);
+    if (school == 'true' || fields['linkZugang'] == true) {
+      throw PageChanged(step, TestId.authorInput.id);
+    }
     fields.remove('autor');
   }
   // An empty field is collapsed and not there; an open one must be.
-  for (final (field, toggle, input) in [
-    (
-      'didaktischerKommentar',
-      TestId.didacticCommentaryToggle,
-      TestId.didacticCommentaryInput,
-    ),
-    (
-      'lizenzangaben',
-      TestId.licenseInformationToggle,
-      TestId.licenseInformationInput,
-    ),
-  ]) {
+  for (final MapEntry(key: field, value: (toggle, input))
+      in collapsible.entries) {
     if (fields[field] != null) continue;
     final open = await page.read(
-      "byId('${toggle.id}').getAttribute('aria-expanded') === 'true'",
+      "${element(toggle)}.getAttribute('aria-expanded') === 'true'",
     );
     if (open == true) throw PageChanged(step, input.id);
     fields[field] = '';
   }
+  fields
+    ..addAll(await _webSearch(page, step))
+    ..addAll(await _speech(page, step));
+  return EditorState(fields, share);
+}
 
-  for (final MapEntry(key: field, value: id) in _filters.entries) {
-    fields[field] = await _selected(page, id, step);
+/// Empty without the section: AIS.chat does not offer it to every account.
+Future<Map<String, Object?>> _webSearch(AisPage page, String step) async {
+  final [before, after] = Label.removeWebsite.text.split('{website}');
+  final result = await page.read('''
+((el) => {
+  if (!el) return {};
+  const on = el.getAttribute('aria-checked') === 'true';
+  const scope = document.querySelector('[role="radio"][value="included-domains"]');
+  if (on && !scope) return {missing: 'included-domains'};
+  const limited = on && scope.getAttribute('aria-checked') === 'true';
+  const before = ${jsonEncode(before)}, after = ${jsonEncode(after)};
+  return {
+    websuche: on,
+    websucheSeiten: !limited ? [] : [...document.querySelectorAll('button[aria-label]')]
+      .map((button) => button.getAttribute('aria-label'))
+      .filter((label) => label.startsWith(before) && label.endsWith(after))
+      .map((label) => label.slice(before.length, label.length - after.length)),
+  };
+})($webSearchSwitch)''');
+  final fields = (result! as Map).cast<String, Object?>();
+  if (fields['missing'] case final String missing) {
+    throw PageChanged(step, missing);
+  }
+  return fields;
+}
+
+Future<Map<String, Object?>> _speech(AisPage page, String step) async {
+  final result = await page.read('''
+((el) => {
+  if (!el) return {};
+  const on = el.getAttribute('aria-checked') === 'true';
+  const voice = ${element(TestId.voiceSelect)};
+  const only = ${element(TestId.speechOnly)};
+  // Without voices there is nothing to choose.
+  if (!on || !voice) return {sprachausgabe: on};
+  if (!only) return {missing: '${TestId.speechOnly.id}'};
+  return {
+    sprachausgabe: true,
+    stimme: voice.textContent.trim(),
+    nurSprache: only.getAttribute('aria-checked') === 'true',
+  };
+})($speechSwitch)''');
+  final fields = (result! as Map).cast<String, Object?>();
+  if (fields['missing'] case final String missing) {
+    throw PageChanged(step, missing);
+  }
+  return fields;
+}
+
+/// Everything the editor of the scenario [id] shows, as the answer for the AI.
+Future<Map<String, Object?>> readScenario(AisPage page, String id) async {
+  const step = 'Lernszenario lesen';
+  await openEditor(page, id, step);
+  final EditorState(:fields, :share) = await readEditor(page, step);
+  for (final MapEntry(key: field, value: testId) in filterFields.entries) {
+    fields[field] = (await readMenu(page, testId, step)).selected;
   }
 
   return {
@@ -240,28 +336,53 @@ ${jsonEncode([for (final t in required) t.id])}.find((id) => !byId(id))
   };
 }
 
-/// The chosen values of a multiple-select: opens the menu and looks at the
-/// options (the entries of its lists, not "select all").
-Future<List<Object?>> _selected(AisPage page, TestId id, String step) async {
-  await page.clickUntil(
-    id,
-    "document.getElementById(el.getAttribute('aria-controls'))",
-    step: step,
-  );
-  final selected =
-      (await page.read('''
-[...document.getElementById(byId('${id.id}').getAttribute('aria-controls'))
-  .querySelectorAll('li [role="menuitemcheckbox"][aria-checked="true"]')]
-  .map((item) => (item.querySelector('[id\$="-label"]') ?? item)
-    .textContent.trim())'''))!
-          as List;
+/// Opens the menu of a multiple-select.
+Future<void> openMenu(AisPage page, TestId id, String step) => page.clickUntil(
+  id,
+  "document.getElementById(el.getAttribute('aria-controls'))",
+  step: step,
+);
+
+Future<void> closeMenu(AisPage page, TestId id, String step) async {
   await page.pressEscape();
   await page.waitForId(
     id,
     step: step,
     condition: "el.getAttribute('aria-expanded') !== 'true'",
   );
-  return selected;
+}
+
+/// The options of the open menu of [id]: the entries of its lists, not
+/// "select all".
+String menuOptions(TestId id) =>
+    "[...document.getElementById(${element(id)}.getAttribute('aria-controls'))"
+    ".querySelectorAll('li [role=\"menuitemcheckbox\"]')]";
+
+/// An expression for the label of the option `item`.
+const optionLabel =
+    "((item) => (item.querySelector('[id\$=\"-label\"]') ?? item)"
+    '.textContent.trim())';
+
+/// The options and the chosen values of a multiple-select.
+Future<({List<String> options, List<String> selected})> readMenu(
+  AisPage page,
+  TestId id,
+  String step,
+) async {
+  await openMenu(page, id, step);
+  final items =
+      (await page.read('''
+${menuOptions(id)}.map((item) =>
+  [$optionLabel(item), item.getAttribute('aria-checked') === 'true'])'''))!
+          as List;
+  await closeMenu(page, id, step);
+  return (
+    options: [for (final [label, _] in items.cast<List>()) label as String],
+    selected: [
+      for (final [label, checked] in items.cast<List>())
+        if (checked == true) label as String,
+    ],
+  );
 }
 
 /// The share page shows the join code; the address follows from it.

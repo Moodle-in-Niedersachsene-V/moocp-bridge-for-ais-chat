@@ -9,6 +9,8 @@ export function SpeechEditView<TFieldValues extends FieldValues = FieldValues>(
           field.onChange(checked);
           props.onCheckedChange?.(checked);
         }}
+      <Switch
+        checked={isEnabled}
         aria-label={t('heading')}
         aria-invalid={fieldState.invalid}
       />
@@ -30,6 +32,8 @@ export function SpeechEditView<TFieldValues extends FieldValues = FieldValues>(
                 </SelectTrigger>
                 <SelectContent align="start">
                   <SelectGroup>
+                    {props.voices.map((voice) => (
+                      <SelectItem key={voice.name} value={voice.name} className="text-base">
                   speechOnlyField.onChange(checked);
                   props.onSpeechOnlyChange?.(checked);
                 }}

@@ -286,10 +286,7 @@ class Browser {
     final result = await _send('Runtime.evaluate', {'expression': expression});
     final object = (result['result'] as Map?)?['objectId'];
     if (object == null) throw const ScriptFailed();
-    await _send('DOM.setFileInputFiles', {
-      'files': paths,
-      'objectId': object,
-    });
+    await _send('DOM.setFileInputFiles', {'files': paths, 'objectId': object});
   }
 
   /// Ends the browser and deletes its profile. May be called repeatedly. Fast:

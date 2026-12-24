@@ -5,10 +5,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'ais_limits.dart';
 import 'errors.dart';
-
-/// AIS.chat takes at most 20 MB per file.
-const maxFileSize = 20 * 1000 * 1000;
 
 /// The file [name] (relative to [folder], or absolute inside it) with one of
 /// [extensions]. Links that lead out of the folder are refused.
@@ -38,7 +36,7 @@ Future<File> workFile(
       '„$name“ hat einen unpassenden Typ. Erlaubt: ${extensions.join(', ')}.',
     );
   }
-  if (await file.length() > maxFileSize) {
+  if (await file.length() > maxFileBytes) {
     throw AisException('„$name“ ist größer als 20 MB.');
   }
   return file;

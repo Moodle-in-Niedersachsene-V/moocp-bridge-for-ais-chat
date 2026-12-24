@@ -9,6 +9,8 @@ export function WebSearchEditView<TFieldValues extends FieldValues = FieldValues
           props.onCheckedChange?.(checked);
           props.onChange?.();
         }}
+      <Switch
+        checked={field.value === true}
         aria-label={t('heading')}
         aria-invalid={fieldState.invalid}
       />

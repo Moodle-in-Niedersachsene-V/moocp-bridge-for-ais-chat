@@ -69,7 +69,7 @@ class Scenario {
   String voice;
   bool speechOnly;
 
-  /// The last picture uploaded, as "<file name> <bytes>".
+  /// The last picture uploaded, as `<file name> <bytes>`.
   String? picture;
 
   int get secondsLeft =>
@@ -129,7 +129,9 @@ extension _Pages on FakeAis {
           didacticCommentary: s.didacticCommentary,
           licenseInformation: s.licenseInformation,
           model: s.model,
-          filters: {for (final e in s.filters.entries) e.key: [...e.value]},
+          filters: {
+            for (final e in s.filters.entries) e.key: [...e.value],
+          },
           hasPicture: s.hasPicture,
           files: [...s.files],
           links: [...s.links],

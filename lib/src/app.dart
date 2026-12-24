@@ -5,8 +5,7 @@ import 'dart:io';
 import 'errors.dart';
 
 /// The moocp app's address for plugins (`/v1/…`), authorised with the plugin's
-/// key and, where needed, the token of the running call. Later tickets add
-/// approvals, log lines and the work folder here.
+/// key and, where needed, the token of the running call.
 class App {
   App({required this.address, required this.key});
 

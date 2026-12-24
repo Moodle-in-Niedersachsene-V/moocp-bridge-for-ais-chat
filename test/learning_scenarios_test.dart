@@ -42,7 +42,7 @@ void main() {
     await plugin.expectNoBrowserLeft();
   });
 
-  test('both reading tools are offered with a long time limit', () async {
+  test('the tools are offered with a long time limit', () async {
     final plugin = await Plugin.connected();
 
     final tools = ((await plugin.rpc('tools/list', {}))['tools'] as List)
@@ -50,12 +50,21 @@ void main() {
 
     expect(
       [for (final t in tools) t['name']],
-      ['ais_lernszenarien', 'ais_lernszenario_lesen'],
+      [
+        'ais_lernszenarien',
+        'ais_lernszenario_lesen',
+        'ais_lernszenario_aendern',
+        'ais_lernszenario_duplizieren',
+      ],
     );
     for (final tool in tools) {
       expect(tool['_meta']['moocp/zeitgrenze'], greaterThanOrEqualTo(300));
-      expect(tool['annotations']['readOnlyHint'], true);
     }
+    // Only the reading ones say so.
+    expect(
+      [for (final t in tools) t['annotations']['readOnlyHint']],
+      [true, true, false, false],
+    );
   });
 
   /// A plugin whose AIS.chat holds [scenarios].
@@ -109,6 +118,10 @@ void main() {
       'schülerauftrag': 'Addiere 1/2 und 1/3.',
       'modell': 'Testmodell Groß',
       'mitSchuleGeteilt': true,
+      'linkZugang': false,
+      'websuche': false,
+      'websucheSeiten': isEmpty,
+      'sprachausgabe': false,
       'bild': true,
       'dateien': ['Arbeitsblatt Brüche.pdf'],
       'links': ['https://example.org/wiki/Bruch'],

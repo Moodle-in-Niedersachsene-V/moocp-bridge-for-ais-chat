@@ -67,6 +67,41 @@ const _anchors = [
     'Filteroptionen als `li [role=menuitemcheckbox]`',
   ),
   (
+    '$_customChat/web-search/web-search-scope-options.tsx',
+    r'value="all-web"[\s\S]*value="included-domains"',
+    'Umfang der Websuche als Radio mit `value`',
+  ),
+  (
+    '$_customChat/web-search/web-search-edit-view.tsx',
+    r'<Switch\b',
+    'Websuche als `role="switch"`',
+  ),
+  (
+    '$_customChat/speech/speech-edit-view.tsx',
+    r'<Switch\b[\s\S]*<SelectItem\b',
+    'Sprachausgabe als `role="switch"`, Stimmen als `role="option"`',
+  ),
+  (
+    '$_customChat/custom-chat-model-select.tsx',
+    r'<SelectItem\b',
+    'Modelle als `role="option"`',
+  ),
+  (
+    '$_customChat/custom-chat-avatar-crop-modal.tsx',
+    r'role="dialog"[\s\S]*onClick=\{onClose\}[\s\S]*onClick=\{handleCropConfirm\}',
+    'Zuschneide-Dialog: letzter Knopf lädt hoch',
+  ),
+  (
+    '$_ui/chip.tsx',
+    r'aria-label=\{ariaDeleteLabel\}',
+    'Entfernen-Knopf einer Webseite mit `aria-label`',
+  ),
+  (
+    '$_app/components/common/checkbox-with-info.tsx',
+    r'aria-label=\{label\}',
+    'Ankreuzfeld „Via Link“ mit `aria-label`',
+  ),
+  (
     '$_scenarios/editor/[learningScenarioId]/share/page.tsx',
     r'',
     'Teilen-Seite',

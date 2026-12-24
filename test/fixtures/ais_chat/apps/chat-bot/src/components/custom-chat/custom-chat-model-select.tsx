@@ -17,3 +17,5 @@
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="start">
+            {getTextModels(models).map((model) => (
+              <SelectItem key={model.id} value={model.id}>

@@ -7,10 +7,13 @@ import 'package:mcp_dart/mcp_dart.dart';
 
 import 'account.dart';
 import 'app.dart';
+import 'changes.dart';
+import 'editing.dart';
 import 'errors.dart';
 import 'learning_scenarios.dart';
 import 'page.dart';
 import 'problem.dart';
+import 'writing.dart';
 
 /// Seconds moocp waits for a tool: the sign-in alone may take four minutes.
 const _timeLimit = 420;
@@ -22,6 +25,8 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
     required String description,
     Map<String, JsonSchema> properties = const {},
     List<String> required = const [],
+    bool readOnly = true,
+    bool destructive = false,
     required Future<Object?> Function(
       Map<String, dynamic> arguments,
       _Call call,
@@ -37,8 +42,8 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
       ),
       annotations: ToolAnnotations(
         title: title,
-        readOnlyHint: true,
-        destructiveHint: false,
+        readOnlyHint: readOnly,
+        destructiveHint: destructive,
         openWorldHint: true,
       ),
       meta: const {'moocp/zeitgrenze': _timeLimit},
@@ -54,18 +59,10 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
         try {
           final answer = await run(arguments, call);
           return _result(const JsonEncoder.withIndent('  ').convert(answer));
-        } on PageChanged catch (change) {
-          await app.state('problem', problemState(change));
-          return _result(problemAnswer(change), isError: true);
-        } on SessionExpired catch (error) {
-          await account.signOut(app);
-          return _result(error.message, isError: true);
-        } on AisException catch (error) {
-          return _result(error.message, isError: true);
+        } on WriteFailed catch (failed) {
+          return _failure(app, account, name, failed.cause, failed.note);
         } on Object catch (error) {
-          // Only the type: a message could carry data of the page.
-          stderr.writeln('ais: $name failed: ${error.runtimeType}');
-          return _result('Unerwarteter Fehler im Plugin.', isError: true);
+          return _failure(app, account, name, error, null);
         }
       },
     );
@@ -109,6 +106,229 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
       return readScenario(page, scenario.id);
     }),
   );
+
+  tool(
+    'ais_lernszenario_aendern',
+    title: 'Lernszenario ändern',
+    description:
+        'Ändert ein eigenes Lernszenario in AIS.chat. Die Lehrkraft gibt '
+        'vorher frei. Nur die angegebenen Felder ändern sich. Schlägt das '
+        'Schreiben fehl, nicht ungeprüft wiederholen.',
+    properties: {
+      'szenario': JsonSchema.string(
+        description:
+            'Kennung, Name (auch ein Teil davon) oder „letztes“ für das '
+            'zuletzt geänderte Lernszenario.',
+      ),
+      ..._writeProperties,
+    },
+    required: const ['szenario'],
+    readOnly: false,
+    destructive: true,
+    run: (arguments, call) async {
+      final changes = await call.changes(arguments, 'szenario');
+      if (changes.isEmpty) {
+        throw const AisException('Was soll geändert werden?');
+      }
+      return call.onPage((page) async {
+        const step = 'Lernszenario ändern';
+        final scenario = await call.choose(
+          await listScenarios(page),
+          '${arguments['szenario'] ?? ''}'.trim(),
+        );
+        final id = scenario.id;
+        await openEditor(page, id, step);
+        final (before, values) = await plan(page, changes, step);
+        if (values.isEmpty && changes.picture == null) {
+          return {
+            'kennung': id,
+            'name': scenario.name,
+            'geändert': const <String>[],
+            'hinweis': 'Die Werte stehen schon so in AIS.chat.',
+          };
+        }
+        await call.approve(
+          title: 'Lernszenario ändern',
+          before: before,
+          values: values,
+          changes: changes,
+          scenario: 'Szenario: ${scenario.name} (Kennung $id)',
+          arguments: arguments,
+        );
+        final record = WriteRecord('ais_lernszenario_aendern')
+          ..scenarioId = id
+          ..prompt = values['anweisungen'] as String?;
+        return logged(call.app, call.token, record, () async {
+          // The teacher may have taken a while.
+          await openEditor(page, id, step);
+          final (_, now) = await plan(page, changes, step);
+          await write(page, changes, now, record, step);
+          return _written(
+            page,
+            id,
+            '${now['name'] ?? scenario.name}',
+            now,
+            record,
+            step,
+          );
+        });
+      });
+    },
+  );
+
+  tool(
+    'ais_lernszenario_duplizieren',
+    title: 'Lernszenario duplizieren',
+    description:
+        'Dupliziert ein eigenes Lernszenario in AIS.chat und setzt in der '
+        'Kopie gleich die angegebenen Felder. Die Lehrkraft gibt vorher frei. '
+        'Schlägt es fehl, nie ungeprüft wiederholen: Die Kopie kann schon da '
+        'sein.',
+    properties: {
+      'vorlage': JsonSchema.string(
+        description: 'Kennung, Name (auch ein Teil davon) oder „letztes“.',
+      ),
+      ..._writeProperties,
+    },
+    required: const ['vorlage'],
+    readOnly: false,
+    run: (arguments, call) async {
+      final changes = await call.changes(arguments, 'vorlage');
+      return call.onPage((page) async {
+        const step = 'Lernszenario duplizieren';
+        final template = await call.choose(
+          await listScenarios(page),
+          '${arguments['vorlage'] ?? ''}'.trim(),
+        );
+        await openEditor(page, template.id, step);
+        final (before, values) = await plan(page, changes, step, ofCopy: true);
+        await call.approve(
+          title: 'Lernszenario duplizieren',
+          before: before,
+          values: values,
+          changes: changes,
+          scenario: 'Vorlage: ${template.name} (Kennung ${template.id})',
+          arguments: arguments,
+        );
+        final record = WriteRecord('ais_lernszenario_duplizieren')
+          ..prompt = values['anweisungen'] as String?;
+        return logged(call.app, call.token, record, () async {
+          await openEditor(page, template.id, step);
+          final id = await duplicate(page, template.id, record, step);
+          record
+            ..scenarioId = id
+            ..done.add('Duplikat von ${template.id}');
+          await openEditor(page, id, step);
+          final (copy, now) = await plan(page, changes, step);
+          await write(page, changes, now, record, step);
+          return _written(
+            page,
+            id,
+            '${now['name'] ?? copy.fields['name']}',
+            now,
+            record,
+            step,
+          );
+        });
+      });
+    },
+  );
+}
+
+final _writeProperties = <String, JsonSchema>{
+  'name': JsonSchema.string(description: 'Höchstens 50 Zeichen.'),
+  'autor': JsonSchema.string(
+    description: 'Nur bei geteilten Szenarien (Schule oder Link).',
+  ),
+  'beschreibung': JsonSchema.string(),
+  'anweisungen': JsonSchema.string(
+    description: 'Anweisungen an den Bot (Prompt).',
+  ),
+  'anweisungenDatei': JsonSchema.string(
+    description:
+        'Statt „anweisungen“: Markdown- oder Textdatei im Ordner plugin-ais '
+        'des Arbeitsordners von moocp.',
+  ),
+  'schuelerauftrag': JsonSchema.string(),
+  'modell': JsonSchema.string(
+    description: 'Ein unbekannter Name nennt die verfügbaren Modelle.',
+  ),
+  'bild': JsonSchema.string(
+    description:
+        'Avatarbild (jpeg, png, webp) im Ordner plugin-ais des Arbeitsordners.',
+  ),
+  for (final filter in filterArguments.keys)
+    filter: JsonSchema.array(
+      items: JsonSchema.string(),
+      description:
+          'Ersetzt die Auswahl; Werte wie im Formular. Ein unbekannter Wert '
+          'nennt die möglichen.',
+    ),
+  'mitSchuleTeilen': JsonSchema.boolean(),
+  'linkZugang': JsonSchema.boolean(
+    description: 'Sicht- und kopierbar über einen Link („Via Link“).',
+  ),
+  'websuche': JsonSchema.boolean(),
+  'websucheSeiten': JsonSchema.array(
+    items: JsonSchema.string(),
+    description: 'Websuche nur auf diesen Seiten; leer: gesamtes Web.',
+  ),
+  'sprachausgabe': JsonSchema.boolean(),
+  'stimme': JsonSchema.string(),
+  'nurSprache': JsonSchema.boolean(description: 'Nur Sprache, kein Text.'),
+  'didaktischerKommentar': JsonSchema.string(),
+  'lizenzangaben': JsonSchema.string(),
+  'zusammenfassung': JsonSchema.string(
+    description:
+        'Kurz in eigenen Worten, was sich ändert und warum; steht in der '
+        'Freigabe als „von der KI“.',
+  ),
+};
+
+/// The answer after writing: what was written and whether reading it back
+/// agrees.
+Future<Map<String, Object?>> _written(
+  AisPage page,
+  String id,
+  String name,
+  Map<String, Object> values,
+  WriteRecord record,
+  String step,
+) async {
+  final differing = await verify(page, id, values, step);
+  return {
+    'kennung': id,
+    'name': name,
+    'geändert': [for (final f in record.done) f],
+    'geprüft': differing.isEmpty,
+    if (differing.isNotEmpty) 'abweichend': differing,
+    'editorLink': '${page.base.resolve('$editorPath/$id')}',
+  };
+}
+
+Future<CallToolResult> _failure(
+  App app,
+  Account account,
+  String tool,
+  Object error,
+  String? note,
+) async {
+  final String text;
+  switch (error) {
+    case PageChanged change:
+      await app.state('problem', problemState(change));
+      text = problemAnswer(change);
+    case SessionExpired expired:
+      await account.signOut(app);
+      text = expired.message;
+    case AisException known:
+      text = known.message;
+    default:
+      // Only the type: a message could carry data of the page.
+      stderr.writeln('ais: $tool failed: ${error.runtimeType}');
+      text = 'Unerwarteter Fehler im Plugin.';
+  }
+  return _result(note == null ? text : '$text\n$note', isError: true);
 }
 
 CallToolResult _result(String text, {bool isError = false}) => CallToolResult(
@@ -125,6 +345,39 @@ class _Call {
   final Pages pages;
   final String? token;
   final Future<void> cancelled;
+
+  Future<Changes> changes(Map<String, dynamic> arguments, String target) =>
+      parseChanges(
+        arguments,
+        known: {target, 'zusammenfassung'},
+        folder: () => app.workFolder(call: token),
+      );
+
+  /// Asks the teacher; throws if refused.
+  Future<void> approve({
+    required String title,
+    required String scenario,
+    required Before before,
+    required Map<String, Object> values,
+    required Changes changes,
+    required Map<String, dynamic> arguments,
+  }) => requireApproval(
+    app,
+    call: token,
+    title: title,
+    facts: facts(
+      action: title,
+      scenario: scenario,
+      before: before,
+      values: values,
+      picture: changes.picture?.uri.pathSegments.last,
+    ),
+    aiSummary: arguments['zusammenfassung']?.toString(),
+    // Sharing publishes outward: asked on every level.
+    publishes:
+        values['mitSchuleGeteilt'] == true || values['linkZugang'] == true,
+    cancelled: cancelled,
+  );
 
   Future<T> onPage<T>(Future<T> Function(AisPage page) use) async => pages.run(
     await account.session(app, call: token, cancelled: cancelled),
