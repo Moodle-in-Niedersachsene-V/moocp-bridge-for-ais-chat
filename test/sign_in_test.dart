@@ -39,7 +39,11 @@ cp -R "\$dir" "${folder.path}/kept/\$\$"
 void main() {
   test('the session cookie never reaches the disk', testOn: 'linux', () async {
     final (:environment, :kept) = await _keepingBrowser();
-    final plugin = await Plugin.connected(environment: environment);
+    // The wrapper is a shell around the browser: killing it would leave the
+    // browser behind, which then writes its profile again.
+    final plugin = await Plugin.connected(
+      environment: {...environment, 'AIS_TEST_EXIT_TIMEOUT_MS': '30000'},
+    );
 
     await plugin.answer('ais_lernszenarien');
     await plugin.expectNoBrowserLeft();

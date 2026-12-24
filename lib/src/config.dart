@@ -7,6 +7,7 @@ class Config {
     this.loginTimeout = const Duration(minutes: 4),
     this.showPages = false,
     this.stepTimeout = const Duration(seconds: 20),
+    this.exitTimeout = const Duration(seconds: 1),
   });
 
   /// The AIS.chat instance. Its host also filters the cookies.
@@ -24,6 +25,9 @@ class Config {
 
   /// How long an element of a page may take.
   final Duration stepTimeout;
+
+  /// How long a browser may take to end before it is killed.
+  final Duration exitTimeout;
 
   static final _aisChat = Uri.parse('https://app.ais-chat.schule');
 
@@ -43,9 +47,13 @@ class Config {
       environment['AIS_TEST_LOGIN_TIMEOUT_MS'] ?? '',
     );
     final step = int.tryParse(environment['AIS_TEST_STEP_TIMEOUT_MS'] ?? '');
+    final exit = int.tryParse(environment['AIS_TEST_EXIT_TIMEOUT_MS'] ?? '');
     return Config(
       base: base,
       showPages: showPages,
+      exitTimeout: exit == null
+          ? const Duration(seconds: 1)
+          : Duration(milliseconds: exit),
       stepTimeout: step == null
           ? const Duration(seconds: 20)
           : Duration(milliseconds: step),

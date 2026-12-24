@@ -81,6 +81,9 @@ Iterable<String> findBrowsers() sync* {
 class Browser {
   Browser._(this._profile);
 
+  /// Set once at the start of the plugin ([Config.exitTimeout]).
+  static Duration exitTimeout = const Duration(seconds: 1);
+
   final Directory _profile;
   BrowserProcess? _process;
   CdpPipe? _pipe;
@@ -314,7 +317,7 @@ class Browser {
     if (process != null) {
       try {
         await pipe?.send('Browser.close').timeout(const Duration(seconds: 1));
-        await process.exited.timeout(const Duration(seconds: 1));
+        await process.exited.timeout(exitTimeout);
       } on Object {
         // Then the hard way.
       }

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:ais_bridge/src/account.dart';
+import 'package:ais_bridge/src/browser/browser.dart';
 import 'package:ais_bridge/src/config.dart';
 import 'package:ais_bridge/src/page.dart';
 import 'package:ais_bridge/src/server.dart';
@@ -28,6 +29,7 @@ Future<void> main(List<String> arguments) async {
     stderr.writeln('ais: ${error.message}');
     exit(2);
   }
+  Browser.exitTimeout = config.exitTimeout;
   final account = Account(config);
   final pages = Pages(
     base: config.base,
