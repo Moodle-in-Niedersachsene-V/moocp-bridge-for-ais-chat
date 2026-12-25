@@ -11,4 +11,5 @@ Erste Version der Brücke für AIS.chat. Inoffizielles Plugin, nicht von der FWU
 - Teilen bis 130 Tage mit einer Freigabe, verlängern, Token-Limit erhöhen und beenden.
 - Jedes Schreiben über die Freigabe von moocp und mit Protokollzeile; Teilen fragt auf jeder Stufe.
 - Meldung mit fertigem Issue-Text, wenn sich AIS.chat geändert hat; tägliche Frühwarnung.
+- Skript-Vorlage `ais/chat`: Chat auf einer Aktivitätsseite über `skript_einbauen` von moocp.
 - Skill `ais`.

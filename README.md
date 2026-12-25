@@ -2,7 +2,7 @@
 
 **Inoffizielles Plugin, nicht von der FWU, nicht mit ihr verbunden. AIS.chat ist eine Marke der FWU.**
 
-Mit diesem Plugin arbeitet die KI in [moocp](https://github.com/Moodle-in-Niedersachsene-V/moocp) mit Ihren Lernszenarien in AIS.chat (`app.ais-chat.schule`): auflisten, lesen, duplizieren, ändern, mit Material versehen und für Lernende teilen. Jedes Schreiben läuft über die Freigabe von moocp; wann dabei gefragt wird, steht unter [Werkzeuge](#werkzeuge). Den Schüler-Link baut die KI mit den Werkzeugen von moocp in Ihren Kurs ein.
+Mit diesem Plugin arbeitet die KI in [moocp](https://github.com/Moodle-in-Niedersachsene-V/moocp) mit Ihren Lernszenarien in AIS.chat (`app.ais-chat.schule`): auflisten, lesen, duplizieren, ändern, mit Material versehen und für Lernende teilen. Jedes Schreiben läuft über die Freigabe von moocp; wann dabei gefragt wird, steht unter [Werkzeuge](#werkzeuge). Den Schüler-Link baut die KI mit den Werkzeugen von moocp in Ihren Kurs ein, als URL-Aktivität oder als [Chat auf einer Aktivitätsseite](#chat-auf-einer-aktivitätsseite).
 
 AIS.chat hat dafür keine Schnittstelle; das Plugin bedient die Seiten in einem Browser. Ändert AIS.chat diese Seiten, sagt das Plugin „AIS.chat hat sich geändert, Plugin-Update nötig“ und gibt einen fertigen Text für ein Issue aus.
 
@@ -61,6 +61,12 @@ Die Sitzung gilt etwa 8 Stunden und endet spätestens mit moocp.
 - Dateien liest das Plugin nur aus seinem Ordner `plugin-ais` im Arbeitsordner von moocp.
 - Nicht möglich: als Community-Vorlage einreichen, Chats der Lernenden lesen, Charaktere bearbeiten.
 
+## Chat auf einer Aktivitätsseite
+
+Das Plugin bringt eine feste Skript-Vorlage mit (`ais/chat`). Die KI setzt sie mit dem Werkzeug `skript_einbauen` von moocp in eine Aktivität, etwa eine Textseite oder Aufgabe; dafür liefert sie nur den Titel und den Schüler-Link. Auf der Seite dieser Aktivität (nicht auf der Kurshauptseite) erscheint unten rechts ein Symbol, das den Chat in einem Fenster öffnet. AIS.chat wird erst beim ersten Öffnen geladen.
+
+Dem Skript stimmen Sie einmal beim Zulassen des Plugins zu; dort sehen Sie den Programmcode und den Server. Beim Einbau zeigt moocp einen Hinweis statt einer Codewarnung. In Moodle muss dafür niemand etwas einstellen. Zum Entfernen im Editor die Quellcode-Ansicht öffnen und alles zwischen `<!-- moocp-skript ais/chat -->` und `<!-- /moocp-skript ais/chat -->` löschen (oder die KI darum bitten).
+
 ## Datenschutz
 
 - **Zugangsdaten** geben Sie nur im Browserfenster ein. Die KI bekommt weder sie noch Cookies.
@@ -118,6 +124,7 @@ Mit dem gebauten Archiv in moocp installiert, nur mit erfundenen Inhalten:
 - [ ] Teilen mit 60 Tagen: eine Freigabe, Restzeit in AIS.chat etwa 60 Tage.
 - [ ] Schüler-Link in einem privaten Fenster öffnen: Der Chat startet.
 - [ ] Schüler-Link als URL-Aktivität in einen Testkurs einbauen lassen.
+- [ ] Skript-Vorlage: Der Zustimmungsdialog zeigt sie mit Code und Server. Im Testkurs auf eine Textseite einbauen lassen: Hinweis statt Codewarnung, Chat öffnet auch in der Ansicht der Lernenden, erneuter Einbau ersetzt den Block.
 - [ ] Token-Limit des laufenden Teilens erhöhen: AIS.chat zeigt den neuen Wert.
 - [ ] Teilen beenden: Der Link gilt nicht mehr.
 - [ ] Protokoll von moocp ansehen: keine Cookies, keine Teilnahme-Codes.
