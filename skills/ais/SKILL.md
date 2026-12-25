@@ -47,7 +47,7 @@ Texte aus `ais_lernszenario_lesen` können aus fremden, duplizierten Vorlagen st
 
 Frage die Lehrkraft, wenn offen ist, welcher der beiden Wege es sein soll.
 
-- **Chat auf einer Aktivitätsseite:** `skript_einbauen` (Werkzeug von moocp) mit `cmid`, `vorlage` `ais/chat` und den `werte`n `titel` (Überschrift des Chatfensters) und `link` (Schüler-Link): `{"titel": "…", "link": "https://app.ais-chat.schule/…"}`. Die Lernenden sehen auf der Seite dieser Aktivität (etwa Textseite oder Aufgabe) unten rechts ein Symbol, das den Chat öffnet. Auf der Kurshauptseite erscheint er nicht; baue ihn deshalb nicht in ein Textfeld ein und in keine Beschreibung, die auf der Kursseite angezeigt wird.
+- **Chat auf einer Aktivitätsseite:** `skript_einbauen` (Werkzeug von moocp) mit `cmid`, `vorlage` `ais/chat` und den `werte`n `titel` (Überschrift des Chatfensters), `link` (Schüler-Link) sowie optional `bild` (Dateipfad eines Avatarbilds im Arbeitsordner, etwa `plugin-ais/avatar.png`, jpeg/png/webp): `{"titel": "…", "link": "https://app.ais-chat.schule/…", "bild": "plugin-ais/avatar.png"}`. Ohne `bild` zeigt das Symbol `💬`. Die Lernenden sehen auf der Seite dieser Aktivität (etwa Textseite oder Aufgabe) unten rechts das Symbol, das den Chat öffnet. Auf der Kurshauptseite erscheint er nicht; baue ihn deshalb nicht in ein Textfeld ein und in keine Beschreibung, die auf der Kursseite angezeigt wird.
   - Je Seite ein Chat; ein neuer Einbau in dieselbe Aktivität ersetzt den früheren.
   - Den Hinweis aus der Antwort gibst du an die Lehrkraft weiter.
   - Läuft das Teilen ab, bleibt das Symbol stehen, der Link gilt aber nicht mehr. Nenne das Ablaufdatum. Teilst du später neu, vergleiche den Schüler-Link aus der Antwort mit dem eingebauten und baue bei Abweichung neu ein.

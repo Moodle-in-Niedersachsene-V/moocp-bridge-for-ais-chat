@@ -63,7 +63,7 @@ Die Sitzung gilt etwa 8 Stunden und endet spätestens mit moocp.
 
 ## Chat auf einer Aktivitätsseite
 
-Das Plugin bringt eine feste Skript-Vorlage mit (`ais/chat`). Die KI setzt sie mit dem Werkzeug `skript_einbauen` von moocp in eine Aktivität, etwa eine Textseite oder Aufgabe; dafür liefert sie nur den Titel und den Schüler-Link. Auf der Seite dieser Aktivität (nicht auf der Kurshauptseite) erscheint unten rechts ein Symbol, das den Chat in einem Fenster öffnet. AIS.chat wird erst beim ersten Öffnen geladen.
+Das Plugin bringt eine feste Skript-Vorlage mit (`ais/chat`). Die KI setzt sie mit dem Werkzeug `skript_einbauen` von moocp in eine Aktivität, etwa eine Textseite oder Aufgabe; dafür liefert sie nur den Titel, den Schüler-Link und wahlweise ein Avatarbild aus dem Arbeitsordner. Auf der Seite dieser Aktivität (nicht auf der Kurshauptseite) erscheint unten rechts ein Symbol, das den Chat in einem Fenster öffnet. AIS.chat wird erst beim ersten Öffnen geladen.
 
 Dem Skript stimmen Sie einmal beim Zulassen des Plugins zu; dort sehen Sie den Programmcode und den Server. Beim Einbau zeigt moocp einen Hinweis statt einer Codewarnung. In Moodle muss dafür niemand etwas einstellen. Zum Entfernen im Editor die Quellcode-Ansicht öffnen und alles zwischen `<!-- moocp-skript ais/chat -->` und `<!-- /moocp-skript ais/chat -->` löschen (oder die KI darum bitten).
 
