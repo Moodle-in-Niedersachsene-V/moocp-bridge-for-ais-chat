@@ -400,7 +400,11 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const element = (html) => {
   const holder = document.createElement('div');
   holder.innerHTML = html;
-  return holder.firstElementChild;
+  const el = holder.firstElementChild;
+  // React attaches circular fiber pointers to DOM nodes; CDP
+  // Runtime.evaluate(returnByValue: true) fails if a script returns the node.
+  el.__reactFiber = {stateNode: el};
+  return el;
 };
 const dirty = new Set();
 let saving = 0, failed = false;

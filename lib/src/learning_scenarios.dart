@@ -348,7 +348,7 @@ Future<Map<String, Object?>> readScenario(AisPage page, String id) async {
 /// Opens the menu of a multiple-select.
 Future<void> openMenu(AisPage page, TestId id, String step) => page.clickUntil(
   id,
-  "document.getElementById(el.getAttribute('aria-controls'))",
+  "!!document.getElementById(el.getAttribute('aria-controls'))",
   step: step,
 );
 
