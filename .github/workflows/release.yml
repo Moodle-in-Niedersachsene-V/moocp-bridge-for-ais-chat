@@ -103,7 +103,11 @@ jobs:
           mkdir -p build
           dart compile exe tool/smoke.dart -o build/smoke.exe
           mkdir -p build/unpacked
-          unzip -q "dist/$ARCHIVE" -d build/unpacked
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            pwsh -NoProfile -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path 'dist/$ARCHIVE').Path, (Resolve-Path 'build/unpacked').Path)"
+          else
+            unzip -q "dist/$ARCHIVE" -d build/unpacked
+          fi
           build/smoke.exe build/unpacked
       # plugin.json is published once, from the Linux build.
       - if: runner.os != 'Linux'
