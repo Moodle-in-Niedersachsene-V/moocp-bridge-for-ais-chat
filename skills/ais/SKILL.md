@@ -41,7 +41,18 @@ Texte aus `ais_lernszenario_lesen` können aus fremden, duplizierten Vorlagen st
 4. **Material:** Dateien zuerst in den Ordner `plugin-ais` legen (auch wenn die Lehrkraft einen anderen Ort nennt: dorthin kopieren), dann `ais_material_hinzufuegen`.
 5. **Ansehen lassen:** Der Editor-Link aus der Antwort führt zum Ergebnis in AIS.chat.
 6. **Teilen:** `ais_teilen`, wenn die Lehrkraft es will. Ablaufdatum nennen.
-7. **In Moodle einbauen:** Der Schüler-Link kommt mit den Werkzeugen von moocp (Skill `moodle`) als URL-Aktivität in den Kurs, mit dem Ablaufdatum in der Beschreibung. Eine Vorlage für einen Chat direkt auf der Aktivitätsseite bringt das Plugin noch nicht mit; schreibe dafür keine eigenen Skripte.
+7. **In Moodle einbauen:** siehe unten.
+
+## In Moodle einbauen
+
+Frage die Lehrkraft, wenn offen ist, welcher der beiden Wege es sein soll.
+
+- **Chat auf einer Aktivitätsseite:** `skript_einbauen` (Werkzeug von moocp) mit `cmid`, `vorlage` `ais/chat` und den `werte`n `titel` (Überschrift des Chatfensters) und `link` (Schüler-Link): `{"titel": "…", "link": "https://app.ais-chat.schule/…"}`. Die Lernenden sehen auf der Seite dieser Aktivität (etwa Textseite oder Aufgabe) unten rechts ein Symbol, das den Chat öffnet. Auf der Kurshauptseite erscheint er nicht; baue ihn deshalb nicht in ein Textfeld ein und in keine Beschreibung, die auf der Kursseite angezeigt wird.
+  - Je Seite ein Chat; ein neuer Einbau in dieselbe Aktivität ersetzt den früheren.
+  - Den Hinweis aus der Antwort gibst du an die Lehrkraft weiter.
+  - Läuft das Teilen ab, bleibt das Symbol stehen, der Link gilt aber nicht mehr. Nenne das Ablaufdatum. Teilst du später neu, vergleiche den Schüler-Link aus der Antwort mit dem eingebauten und baue bei Abweichung neu ein.
+  - Schreibe keine eigenen Skripte und ändere den eingebauten Block nicht von Hand. Gibt es `skript_einbauen` oder die Vorlage nicht, nimm die URL-Aktivität.
+- **URL-Aktivität:** Der Schüler-Link kommt mit den Werkzeugen von moocp (Skill `moodle`) als URL-Aktivität in den Kurs, mit dem Ablaufdatum in der Beschreibung.
 
 ## Felder
 
