@@ -143,7 +143,7 @@ class AisPage {
     required String step,
     String condition = 'true',
   }) => waitFor(
-    '((el) => !!el && ($condition))(byId(${jsonEncode(id.id)}))',
+    '((el) => !!el && !!($condition))(byId(${jsonEncode(id.id)}))',
     step: step,
     missing: id.id,
   );
@@ -156,7 +156,7 @@ class AisPage {
     String done, {
     required String step,
   }) async {
-    final check = '((el) => !!el && ($done))(byId(${jsonEncode(id.id)}))';
+    final check = '((el) => !!el && !!($done))(byId(${jsonEncode(id.id)}))';
     final deadline = DateTime.now().add(_pages.stepTimeout);
     while (await _poll(check, Duration.zero) == null) {
       if (DateTime.now().isAfter(deadline)) throw PageChanged(step, id.id);
@@ -228,7 +228,7 @@ class AisPage {
 
   /// Whether [expression] becomes truthy within [timeout].
   Future<bool> appears(String expression, Duration timeout) async =>
-      await _poll(expression, timeout) != null;
+      await _poll('!!($expression)', timeout) != null;
 
   Future<void> pressEscape() => _browser.pressEscape();
 
