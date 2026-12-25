@@ -25,7 +25,7 @@ String render(Map<String, String> values) {
   );
   return (chatTemplate()['template'] as String).replaceAllMapped(
     RegExp(r'\{\{([a-z][a-z0-9_]*)\}\}'),
-    (m) => escape.convert(values[m[1]]!),
+    (m) => escape.convert(values[m[1]] ?? ''),
   );
 }
 
@@ -66,12 +66,14 @@ void main() {
     expect((chat['name'] as String).length, inInclusiveRange(1, 60));
     expect((chat['description'] as String).length, inInclusiveRange(1, 300));
     expect(chat['servers'], ['app.ais-chat.schule']);
+    final placeholders = (chat['placeholders'] as List).cast<Map>();
     expect(
-      {
-        for (final h in chat['placeholders'] as List)
-          (h as Map)['name']: h['type'],
-      },
-      {'titel': 'text', 'link': 'url'},
+      {for (final h in placeholders) h['name']: h['type']},
+      {'titel': 'text', 'link': 'url', 'bild': 'image'},
+    );
+    expect(
+      {for (final h in placeholders) h['name']: h['optional'] == true},
+      {'titel': false, 'link': false, 'bild': true},
     );
 
     final code = chat['template'] as String;
@@ -91,8 +93,11 @@ void main() {
     expect(code, isNot(contains('@@PLUGINFILE@@')));
     // Every placeholder is the whole value of a quoted data attribute.
     final whole = RegExp(r'\sdata-[a-z]+="\{\{([a-z]+)\}\}"');
-    expect([for (final m in whole.allMatches(code)) m[1]], ['titel', 'link']);
-    expect('{{'.allMatches(code), hasLength(2));
+    expect(
+      [for (final m in whole.allMatches(code)) m[1]],
+      ['titel', 'link', 'bild'],
+    );
+    expect('{{'.allMatches(code), hasLength(3));
     // No picture is built in; the neutral symbol stands for it.
     expect(code, isNot(contains('data:image')));
   });
@@ -114,12 +119,12 @@ void main() {
   });
 
   test('shows the picture of data-bild once it is given', () async {
-    final block = render({'titel': 'Tutor', 'link': link})
-        .replaceFirst('data-bild=""', 'data-bild="bild.png"');
+    const dataUri = 'data:image/png;base64,iVBORw0KGgo=';
+    final block = render({'titel': 'Tutor', 'link': link, 'bild': dataUri});
 
     final dom = await run(block, '');
 
-    expect(dom, contains('<img alt="" src="bild.png">'));
+    expect(dom, contains('<img alt="" src="$dataUri">'));
     expect(dom, isNot(contains('💬')));
   });
 
@@ -131,6 +136,7 @@ void main() {
       '`ais/chat`',
       '`titel`',
       '`link`',
+      '`bild`',
     ]) {
       expect(skill, contains(word));
     }
