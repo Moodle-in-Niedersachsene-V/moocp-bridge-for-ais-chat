@@ -7,7 +7,7 @@
   "program": "ais.exe",
   "publisher": "Inoffizielles Plugin, nicht von der FWU, nicht mit ihr verbunden. AIS.chat ist eine Marke der FWU.",
   "description": "Inoffizielles Plugin: Die KI arbeitet mit Ihren Lernszenarien in AIS.chat, mit Ihrer Freigabe.",
-  "updateSources": ["matthiasgruenwald/moocp-bridge-for-ais-chat"],
+  "updateSources": ["Moodle-in-Niedersachsene-V/moocp-bridge-for-ais-chat"],
   "additionalAddresses": [],
   "skills": ["ais"],
   "actions": [

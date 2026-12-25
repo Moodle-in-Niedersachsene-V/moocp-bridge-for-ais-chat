@@ -1,6 +1,6 @@
 # Änderungen
 
-## 0.1.0 (noch nicht veröffentlicht)
+## 0.1.0 (2026-12-25)
 
 Erste Version der Brücke für AIS.chat. Inoffizielles Plugin, nicht von der FWU.
 

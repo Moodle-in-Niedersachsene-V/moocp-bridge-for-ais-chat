@@ -4,7 +4,7 @@ import 'page.dart';
 import 'version.dart';
 
 const _newIssue =
-    'https://github.com/matthiasgruenwald/moocp-bridge-for-ais-chat/issues/new';
+    'https://github.com/Moodle-in-Niedersachsene-V/moocp-bridge-for-ais-chat/issues/new';
 
 String _issueTitle(PageChanged change) =>
     'AIS.chat geändert: „${change.missing}“ fehlt';

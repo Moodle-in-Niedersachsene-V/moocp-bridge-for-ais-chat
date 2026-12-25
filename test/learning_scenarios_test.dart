@@ -250,7 +250,7 @@ void main() {
     final link = Uri.parse(text.substring(text.indexOf('https://github')));
     expect(
       link.path,
-      '/matthiasgruenwald/moocp-bridge-for-ais-chat/issues/new',
+      '/Moodle-in-Niedersachsene-V/moocp-bridge-for-ais-chat/issues/new',
     );
     expect(link.queryParameters['title'], contains('model-select'));
     // The teacher sees it even if the AI says nothing.

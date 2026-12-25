@@ -15,7 +15,7 @@ AIS.chat hat dafür keine Schnittstelle; das Plugin bedient die Seiten in einem 
 
 ## Installieren
 
-1. Aus dem [Release](https://github.com/matthiasgruenwald/moocp-bridge-for-ais-chat/releases) das Archiv für Ihr System und die Prüfsummendatei daneben in denselben Ordner laden:
+1. Aus dem [Release](https://github.com/Moodle-in-Niedersachsene-V/moocp-bridge-for-ais-chat/releases) das Archiv für Ihr System und die Prüfsummendatei daneben in denselben Ordner laden:
    - Linux: `ais_linux_x64_<Version>.moocp`
    - Windows: `ais_windows_x64_<Version>.moocp`
    - macOS: `ais_macos_arm64_<Version>.moocp`
@@ -23,7 +23,7 @@ AIS.chat hat dafür keine Schnittstelle; das Plugin bedient die Seiten in einem 
 2. In moocp: Einstellungen (Zahnrad) → „Plugins“ → Menü ⋮ → „Plugin aus Datei installieren …“ und die `.moocp`-Datei wählen.
 3. moocp fragt vor dem ersten Start nach Ihrer Zustimmung. Danach bietet es an, den Skill `ais` in Ihren KI-Werkzeugen einzurichten.
 
-Einen eigenen Installer gibt es nicht. Solange dieses Repository privat ist, können nur Personen mit Zugriff die Dateien laden, und die Update-Prüfung von moocp findet keine neuen Versionen.
+Einen eigenen Installer gibt es nicht.
 
 ## Anmelden
 
