@@ -11,7 +11,7 @@ void main() {
   /// starting with [name] when the sign-in asks.
   Future<Plugin> undecided(String name) async {
     final plugin = await Plugin.connected();
-    plugin.app.settings = {};
+    plugin.app.settings = {'angemeldetBleiben': false};
     plugin.app.picks = null;
     await plugin.action('portal');
     final entries = (plugin.app.choices.single['eintraege'] as List)
@@ -39,7 +39,7 @@ void main() {
     expect(dialog['text'], contains('„Anmeldeportal wählen …“'));
     // The choice is the confirmation.
     expect(plugin.app.hints, isEmpty);
-    expect(plugin.app.settings, {'portal': 'moin-schule-o'});
+    expect(plugin.app.settings['portal'], 'moin-schule-o');
     expect(plugin.ais.portalHints, ['moin-schule-o']);
   });
 
@@ -59,7 +59,7 @@ void main() {
     await plugin.action('abmelden');
     await plugin.action('anmelden');
 
-    expect(plugin.app.settings, {'portal': 'keine'});
+    expect(plugin.app.settings['portal'], 'keine');
     expect(plugin.app.choices, hasLength(1));
     // Only the second sign-in confirms with "OK".
     expect(plugin.app.hints, hasLength(1));
@@ -68,14 +68,14 @@ void main() {
 
   test('cancelling the question cancels the sign-in', () async {
     final plugin = await Plugin.connected();
-    plugin.app.settings = {};
+    plugin.app.settings = {'angemeldetBleiben': false};
     plugin.app.picks = null;
 
     final result = await plugin.action('anmelden');
 
     expect(result['isError'], true);
     expect(result['text'], 'Nicht angemeldet: Anmeldung abgebrochen.');
-    expect(plugin.app.settings, isEmpty);
+    expect(plugin.app.settings, isNot(contains('portal')));
     expect(plugin.app.hints, isEmpty);
     expect(plugin.ais.requests, isEmpty);
 
@@ -112,7 +112,7 @@ void main() {
       final result = await plugin.action('anmelden');
 
       expect(chosen['text'], contains('Niedersachsen (Moin.Schule)'));
-      expect(plugin.app.settings, {'portal': 'moin-schule-o'});
+      expect(plugin.app.settings['portal'], 'moin-schule-o');
       expect(result['text'], startsWith('Angemeldet'));
       // No login page of AIS.chat in between.
       expect(plugin.ais.portalHints, ['moin-schule-o']);
@@ -149,26 +149,32 @@ void main() {
     await choose(plugin, 'Keine Vorauswahl');
     await plugin.action('anmelden');
 
-    expect(plugin.app.settings, {'portal': 'keine'});
+    expect(plugin.app.settings['portal'], 'keine');
     expect(plugin.ais.portalHints, [null]);
     expect(plugin.app.choices.where(_asksAtSignIn), isEmpty);
   });
 
   test('closing the dialog changes nothing', () async {
     final plugin = await Plugin.connected();
-    plugin.app.settings = {'portal': 'moin-schule-o'};
+    plugin.app.settings = {
+      'portal': 'moin-schule-o',
+      'angemeldetBleiben': false,
+    };
     plugin.app.picks = null;
 
     final result = await plugin.action('portal');
 
     expect(result['isError'], isNot(true));
-    expect(plugin.app.settings, {'portal': 'moin-schule-o'});
+    expect(plugin.app.settings['portal'], 'moin-schule-o');
     expect(plugin.app.choices.single['text'], contains('Niedersachsen'));
   });
 
   test('an unknown stored portal is asked for again', () async {
     final plugin = await Plugin.connected();
-    plugin.app.settings = {'portal': 'x&callbackUrl=https://example.org'};
+    plugin.app.settings = {
+      'portal': 'x&callbackUrl=https://example.org',
+      'angemeldetBleiben': false,
+    };
     plugin.app.picks = null;
 
     final result = await plugin.action('anmelden');

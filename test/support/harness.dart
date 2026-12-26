@@ -46,6 +46,7 @@ class Plugin {
   final FakeAis ais;
 
   final errorOutput = StringBuffer();
+  bool _ownsDoubles = true;
   String? _session;
   int _id = 0;
 
@@ -56,9 +57,10 @@ class Plugin {
     Duration? stepTimeout,
     Duration? keepAlive,
     Map<String, String> environment = const {},
+    Plugin? after,
   }) async {
-    final ais = await FakeAis.start();
-    final app = await FakeApp.start(testKey);
+    final ais = after?.ais ?? await FakeAis.start();
+    final app = after?.app ?? await FakeApp.start(testKey);
     // Short path: Chrome puts a socket below TMPDIR (107 characters at most).
     final tmp = await Directory.systemTemp.createTemp('ais-');
     final port = await _freePort();
@@ -81,7 +83,8 @@ class Plugin {
         ...environment,
       },
     );
-    final plugin = Plugin._(process, port, tmp, app, ais);
+    final plugin = Plugin._(process, port, tmp, app, ais)
+      .._ownsDoubles = after == null;
     process.stdout.drain<void>();
     process.stderr.transform(utf8.decoder).listen(plugin.errorOutput.write);
     addTearDown(plugin._dispose);
@@ -103,6 +106,15 @@ class Plugin {
     );
     await plugin.initialize();
     return plugin;
+  }
+
+  /// moocp ends and starts again: the same app and AIS.chat, a new plugin.
+  Future<Plugin> restarted() async {
+    await process.stdin.close();
+    expect(await process.exitCode, 0);
+    final next = await start(after: this);
+    await next.initialize();
+    return next;
   }
 
   Future<Map<String, dynamic>> initialize() async {
@@ -264,8 +276,10 @@ class Plugin {
     try {
       await until(() => browserProcesses().isEmpty, 'browser left behind');
     } finally {
-      await app.close();
-      await ais.close();
+      if (_ownsDoubles) {
+        await app.close();
+        await ais.close();
+      }
       if (tmp.existsSync()) await tmp.delete(recursive: true);
     }
   }

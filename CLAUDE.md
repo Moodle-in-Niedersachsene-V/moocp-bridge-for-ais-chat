@@ -20,7 +20,8 @@ Repository `Moodle-in-Niedersachsene-V/moocp`, Stand `main` (Nachbar-Checkout `.
 
 ## Regeln dieses Plugins
 
-- Die KI sieht nie Zugangsdaten oder Cookies. Cookies nur im Arbeitsspeicher; Cookie und Invite-Code nie in Protokoll, Log oder Testdaten.
+- Die KI sieht nie Zugangsdaten oder Cookies. Cookie und Invite-Code nie in Protokoll, Log oder Testdaten.
+- Cookies liegen im Arbeitsspeicher. Gespeichert wird nur auf Wunsch der Lehrkraft („Anmeldung aufrechterhalten“, Vorgabe aus) und wie bei der SSO-Anmeldung von moocp ([ADR 0041](https://github.com/Moodle-in-Niedersachsene-V/moocp/blob/main/docs/adr/0041-sso-anmeldung-ueber-die-moodle-seite.md)): nur die Sitzungs-Cookies von AIS.chat, nur im Geheimnisspeicher von moocp, nie in Datei oder Einstellungen; gelöscht bei Abmelden, Ausschalten und ungültiger Sitzung. Nie Benutzername oder Passwort.
 - Gesprochen wird nur mit AIS.chat (fester Host) und moocp.
 - Jedes Schreiben in AIS.chat läuft über die Freigabe von moocp und wird nie automatisch wiederholt. Teilen (auch Verlängern und Token-Limit), Teilen beenden und das Einschalten von „mit der Schule teilen“ oder Link-Zugang fragen auf jeder Stufe, alles andere ab „mittel“.
 - Selektoren nur `data-testid`. Die Ausnahmen (Stellen, an denen AIS.chat keine Testid hat) stehen mit den Testids in `lib/src/testids.dart`, und `tool/early_warning.dart` prüft sie.

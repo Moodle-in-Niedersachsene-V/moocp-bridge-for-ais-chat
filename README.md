@@ -27,7 +27,7 @@ Einen eigenen Installer gibt es nicht.
 
 ## Anmelden
 
-Sie melden sich selbst an, in einem sichtbaren Browserfenster. Das Fenster öffnet sich erst, nachdem Sie einen Hinweis mit „OK“ bestätigt (beim ersten Mal: Ihr [Anmeldeportal](#direkt-beim-landesportal-anmelden) gewählt) haben, und schließt nach der Anmeldung von selbst. Zum Abbrechen schließen Sie es; nach 4 Minuten gibt das Plugin auf.
+Sie melden sich selbst an, in einem sichtbaren Browserfenster. Das Fenster öffnet sich erst, nachdem Sie einen Hinweis mit „OK“ bestätigt haben (beim ersten Mal stattdessen: [Anmeldeportal](#direkt-beim-landesportal-anmelden) wählen und über [Anmeldung aufrechterhalten](#anmeldung-aufrechterhalten) entscheiden), und schließt nach der Anmeldung von selbst. Zum Abbrechen schließen Sie es; nach 4 Minuten gibt das Plugin auf.
 
 Ausgelöst wird die Anmeldung
 
@@ -35,7 +35,17 @@ Ausgelöst wird die Anmeldung
 - von der KI mit `ais_anmelden` (etwa am Anfang der Arbeit),
 - von Ihnen auf der Seite „Plugins“ mit „Bei AIS.chat anmelden“; dort melden Sie sich auch ab und sehen, bis wann Sie angemeldet sind.
 
-Solange moocp läuft, verlängert das Plugin die Sitzung selbst, wie ein offener Tab von AIS.chat (alle 15 Minuten und bei jedem Werkzeug). Sie endet mit moocp, mit „Von AIS.chat abmelden“, wenn AIS.chat sie beendet oder wenn der Rechner etwa 8 Stunden schläft.
+Solange moocp läuft, verlängert das Plugin die Sitzung selbst, wie ein offener Tab von AIS.chat (alle 15 Minuten und bei jedem Werkzeug). Sie endet mit „Von AIS.chat abmelden“, wenn AIS.chat sie beendet, wenn der Rechner etwa 8 Stunden schläft, und ohne „Anmeldung aufrechterhalten“ mit moocp.
+
+### Anmeldung aufrechterhalten
+
+Beim ersten Anmelden fragt das Plugin, ob die Anmeldung auch einen Neustart von moocp überstehen soll; Vorgabe ist „Nur solange moocp läuft“. Ändern: „Plugins“ → „Anmeldung aufrechterhalten …“. Es arbeitet wie der gleichnamige Haken der SSO-Anmeldung von moocp:
+
+- Gespeichert werden nur die Sitzungs-Cookies von AIS.chat samt Adresse und Ablauf, im Geheimnisspeicher von moocp (Windows: DPAPI, macOS: Schlüsselbund, Linux: Secret Service), nie Benutzername, Passwort oder etwas vom Anmeldeanbieter.
+- Nach einem Neustart prüft das Plugin die Sitzung mit einer Anfrage. Gilt sie nicht mehr, wird sie gelöscht; ist AIS.chat nicht erreichbar, bleibt sie liegen.
+- Gelöscht wird sie auch mit „Von AIS.chat abmelden“ und beim Ausschalten. Ist der Schlüsselbund nicht nutzbar, wird nichts gespeichert, und der Status sagt es.
+- Sie gilt nur etwa 8 Stunden ab der letzten Verlängerung: Am nächsten Morgen ist in der Regel eine neue Anmeldung nötig.
+- Unter Windows schützt der Speicher vor anderen Benutzerkonten, nicht vor Programmen unter Ihrem eigenen Konto.
 
 ### Direkt beim Landesportal anmelden
 
@@ -78,7 +88,7 @@ Dem Skript stimmen Sie einmal beim Zulassen des Plugins zu; dort sehen Sie den P
 ## Datenschutz
 
 - **Zugangsdaten** geben Sie nur im Browserfenster ein. Die KI bekommt weder sie noch Cookies.
-- **Cookies** von AIS.chat hält das Plugin im Arbeitsspeicher, auch der Browser schreibt sie nicht in sein Profil. Der Browser arbeitet für die Anmeldung und für jeden Aufruf mit einem frischen Wegwerf-Profil im Temp-Ordner, das danach gelöscht wird; Ihr eigenes Browserprofil bleibt unberührt. Bei einem harten Abbruch des Rechners kann ein solches Profil liegen bleiben.
+- **Cookies** von AIS.chat hält das Plugin im Arbeitsspeicher; nur mit [Anmeldung aufrechterhalten](#anmeldung-aufrechterhalten) zusätzlich im Geheimnisspeicher von moocp. Auch der Browser schreibt sie nicht in sein Profil. Der Browser arbeitet für die Anmeldung und für jeden Aufruf mit einem frischen Wegwerf-Profil im Temp-Ordner, das danach gelöscht wird; Ihr eigenes Browserprofil bleibt unberührt. Bei einem harten Abbruch des Rechners kann ein solches Profil liegen bleiben.
 - **An die KI** (und damit an deren Anbieter) gehen die Inhalte Ihrer Lernszenarien, die sie liest: Namen, Texte, Autor, Namen der Dateien, Links, Editor-Link und der Schüler-Link samt Teilnahme-Code. Schreiben Sie keine personenbezogenen Daten von Lernenden in Lernszenarien.
 - **Protokoll von moocp:** je Schreibvorgang eine Zeile mit Werkzeug, Kennung, Geändertem (auch Namen von Dateien und Links), höchstens 200 Zeichen des Prompts und dem Ende des Teilens. Nie Cookies oder Teilnahme-Codes.
 - **Verbindungen:** Das Plugin selbst spricht nur mit AIS.chat und moocp. Der Browser lädt die Seiten von AIS.chat mit allem, was diese nachladen, und bei der Anmeldung die Seiten von VIDIS und Ihrem Anmeldeanbieter.
@@ -124,6 +134,7 @@ Mit dem gebauten Archiv in moocp installiert, nur mit erfundenen Inhalten:
 - [ ] Installation: Zustimmungsdialog nennt „inoffiziell“, Skill `ais` wird angeboten, Status „Nicht bei AIS.chat angemeldet“.
 - [ ] Erstes Anmelden auf der Seite „Plugins“: Die Portalwahl erscheint, „Abbrechen“ meldet nicht an; nach der Wahl öffnet das Fenster ohne weiteren Hinweis, schließt nach der Anmeldung, Status nennt die Uhrzeit. Beim nächsten Anmelden kommt nur der Hinweis mit „OK“.
 - [ ] „Anmeldeportal wählen“ → Niedersachsen: Das Fenster öffnet gleich Moin.Schule, nach der Anmeldung dort schließt es und der Status nennt die Uhrzeit. Danach „Keine Vorauswahl“: wieder die Anmeldeseite von AIS.chat.
+- [ ] „Anmeldung aufrechterhalten“ einschalten, moocp neu starten: weiter angemeldet, ohne Dialog. „Von AIS.chat abmelden“, neu starten: nicht angemeldet.
 - [ ] moocp mehr als 8 Stunden laufen lassen (Rechner wach): weiter angemeldet, die Uhrzeit im Status ist weitergerückt.
 - [ ] Anmeldung durch Schließen des Fensters abbrechen: klare Meldung.
 - [ ] Lernszenarien auflisten und eines vollständig lesen; mit dem Editor in AIS.chat vergleichen.

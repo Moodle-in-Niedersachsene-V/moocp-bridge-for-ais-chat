@@ -197,7 +197,7 @@ Future<HttpServer> _playAisChat() async {
   return server;
 }
 
-/// The moocp app: no portal preselected, confirms the hint before the sign-in
+/// The moocp app: no portal preselected, nothing kept, confirms the hint before the sign-in
 /// and takes the rest.
 Future<HttpServer> _playApp() async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -207,7 +207,7 @@ Future<HttpServer> _playApp() async {
       ..headers.contentType = ContentType.json
       ..write(
         request.uri.path == '/v1/einstellungen/lesen'
-            ? '{"werte":{"portal":"keine"}}'
+            ? '{"werte":{"portal":"keine","angemeldetBleiben":false}}'
             : '{}',
       );
     await request.response.close();

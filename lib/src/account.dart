@@ -1,16 +1,21 @@
 // The one place that knows whether the teacher is signed in. Every tool gets
-// its session from here, so the question "sign in now?" and the sign-in itself
-// exist once, whatever triggered them.
+// its session from here, so the question "sign in now?", the sign-in itself and
+// what is kept of it exist once, whatever triggered them.
 import 'dart:async';
 
 import 'app.dart';
 import 'config.dart';
 import 'errors.dart';
+import 'kept_session.dart';
 import 'portal.dart';
 import 'session.dart';
 import 'sign_in.dart';
 
 const _refused = 'Nicht angemeldet: Anmeldung abgebrochen.';
+const _notDeleted =
+    'Abgemeldet. Die gespeicherte Sitzung ließ sich nicht aus dem '
+    'Schlüsselbund löschen; sie wird nicht mehr verwendet und läuft von selbst '
+    'ab.';
 
 class Account {
   Account(this.config);
@@ -18,6 +23,17 @@ class Account {
   final Config config;
   Session? _session;
   Timer? _keepAlive;
+
+  /// Whether the session is to be stored; and whether storing it failed.
+  var _keep = false;
+  var _notStored = false;
+
+  /// Counts sign-ins and sign-outs: what was started before one is void.
+  var _epoch = 0;
+  Future<void>? _restoring;
+
+  /// Writes and deletions of the stored session, one after the other.
+  Future<void> _storing = Future.value();
   _SignIn? _signingIn;
   final _shutdown = Completer<void>();
 
@@ -40,7 +56,13 @@ class Account {
         continue;
       }
       final running = _signingIn;
-      if (running == null) return _signIn(app, call, cancelled);
+      if (running == null) {
+        await _restore(app);
+        if (_session != null) continue;
+        // Another call may have started a sign-in meanwhile.
+        if (_signingIn != null) continue;
+        return _signIn(app, call, cancelled);
+      }
       try {
         return await Future.any([
           running.outcome.future,
@@ -85,18 +107,39 @@ class Account {
   ) async {
     final abort = Future.any([_shutdown.future, ?cancelled]);
     final stored = await storedChoice(app);
-    // Either the teacher picks the portal now or confirms with "OK": the window
-    // never opens on the AI's say-so alone.
+    final keep = await keepChoice(app);
+    // The teacher picks the portal, decides about keeping the sign-in or
+    // confirms with "OK": the window never opens on the AI's say-so alone.
     final PortalChoice choice;
     if (stored == null) {
       final picked = await askForPortal(app, call: call, cancelled: abort);
       if (picked == null) throw const AisException(_refused);
       choice = picked;
     } else {
-      if (!await _confirm(app, stored.portal, call, abort)) {
+      if (keep != null && !await _confirm(app, stored.portal, call, abort)) {
         throw const AisException(_refused);
       }
       choice = stored;
+    }
+    if (keep == null) {
+      final page = choice.portal == null
+          ? 'der Anmeldeseite von AIS.chat'
+          : 'der Anmeldung über ${choice.portal!.name}';
+      final wanted = await askToKeep(
+        app,
+        call: call,
+        before: 'Danach öffnet sich ein Browserfenster mit $page.\n\n',
+        cancelled: abort,
+      );
+      if (wanted == null) throw const AisException(_refused);
+      _keep = wanted;
+      try {
+        await saveKeepChoice(app, wanted);
+      } on AisException {
+        // Then the next sign-in asks again; this one goes on.
+      }
+    } else {
+      _keep = keep;
     }
     if (_shutdown.isCompleted) throw const AisException(_refused);
     final cookies = await signInWithBrowser(
@@ -122,14 +165,102 @@ class Account {
           'Nach der Freischaltung bitte erneut anmelden.',
         );
     }
+    await _adopt(app, session);
+    return session;
+  }
+
+  /// [session] is the one from now on.
+  Future<void> _adopt(App app, Session session) async {
+    _epoch++;
     _session = session;
     _keepAlive?.cancel();
     _keepAlive = Timer.periodic(
       config.keepAlive,
       (_) => unawaited(_prolong(app, session)),
     );
+    await _store(app);
     await report(app);
-    return session;
+  }
+
+  /// Takes up the stored session, if there is one AIS.chat still accepts.
+  /// Throws if AIS.chat cannot be asked; then it stays stored.
+  Future<void> _restore(App app) => _restoring ??= () async {
+    if (_session != null) return;
+    final epoch = _epoch;
+    final session = await storedSession(app, config.base);
+    if (session == null) return;
+    final check = await checkSession(config.base, session);
+    // The teacher signed in or out meanwhile.
+    if (epoch != _epoch) return;
+    if (check == SessionCheck.valid) {
+      _keep = true;
+      await _adopt(app, session);
+    } else {
+      await _drop(app);
+    }
+  }().whenComplete(() => _restoring = null);
+
+  /// At the start of the plugin: as signed in as before, and says so.
+  Future<void> start(App app) async {
+    try {
+      await _restore(app);
+    } on AisException {
+      // Not reachable just now; the first call tries again.
+    }
+    if (_session == null) await report(app);
+  }
+
+  Future<void> _store(App app) => _serially(() async {
+    final session = _session;
+    if (session == null || !_keep) return;
+    _notStored = !await storeSession(app, config.base, session);
+  });
+
+  /// Deletes what is stored. False if it could not be deleted.
+  Future<bool> _drop(App app) async {
+    var deleted = false;
+    await _serially(() async => deleted = await deleteStoredSession(app));
+    return deleted;
+  }
+
+  Future<void> _serially(Future<void> Function() step) {
+    final done = _storing.then((_) => step());
+    _storing = done.then((_) {}, onError: (Object _) {});
+    return done;
+  }
+
+  /// The action "Anmeldung aufrechterhalten …". Returns what to tell the
+  /// teacher.
+  Future<String> chooseKeep(
+    App app, {
+    required String? call,
+    Future<void>? cancelled,
+  }) async {
+    final current = await keepChoice(app);
+    final wanted = await askToKeep(
+      app,
+      call: call,
+      before:
+          'Zurzeit: ${current == true ? 'aufrechterhalten' : 'nicht '
+                    'aufrechterhalten'}.\n\n',
+      cancelled: cancelled,
+    );
+    if (wanted == null) return 'Nichts geändert.';
+    await saveKeepChoice(app, wanted);
+    _keep = wanted;
+    if (!wanted) {
+      _notStored = false;
+      final deleted = await _drop(app);
+      await report(app);
+      return deleted
+          ? 'Die Anmeldung wird nicht mehr gespeichert.'
+          : _notDeleted;
+    }
+    await _store(app);
+    await report(app);
+    return _notStored && _session != null
+        ? 'Nicht gespeichert: Der Schlüsselbund ist nicht nutzbar.'
+        : 'Die Anmeldung bleibt auch nach einem Neustart von moocp erhalten.';
   }
 
   Future<bool> _confirm(
@@ -166,8 +297,14 @@ class Account {
         await checkSession(config.base, current) == SessionCheck.valid;
     // Another call may have signed in or out while this one asked.
     if (!identical(_session, current)) return valid;
-    if (!valid) _forget();
-    if (!valid || current.until != before) await report(app);
+    if (!valid) {
+      _forget();
+      await _drop(app);
+      await report(app);
+    } else if (current.until != before) {
+      await _store(app);
+      await report(app);
+    }
     return valid;
   }
 
@@ -181,14 +318,19 @@ class Account {
   }
 
   void _forget() {
+    _epoch++;
     _keepAlive?.cancel();
     _session = null;
+    _notStored = false;
   }
 
-  /// Forgets the session.
-  Future<void> signOut(App app) async {
+  /// Forgets the session, also the stored one. Returns what to tell the
+  /// teacher.
+  Future<String> signOut(App app) async {
     _forget();
+    final deleted = await _drop(app);
     await report(app);
+    return deleted ? 'Bei AIS.chat abgemeldet.' : _notDeleted;
   }
 
   /// Tells the teacher in moocp whether they are signed in.
@@ -198,7 +340,9 @@ class Account {
         ? app.state('hinweis', 'Nicht bei AIS.chat angemeldet.')
         : app.state(
             'in_ordnung',
-            'Angemeldet bei AIS.chat bis ${clockTime(session.until)}.',
+            'Angemeldet bei AIS.chat bis ${clockTime(session.until)}.'
+                '${_notStored ? ' Nicht gespeichert: Der Schlüsselbund ist nicht '
+                          'nutzbar.' : ''}',
             until: session.until,
           );
   }
@@ -208,6 +352,7 @@ class Account {
     if (!_shutdown.isCompleted) _shutdown.complete();
     _keepAlive?.cancel();
     await _signingIn?.outcome.future.then((_) {}, onError: (Object _) {});
+    await _storing;
   }
 }
 

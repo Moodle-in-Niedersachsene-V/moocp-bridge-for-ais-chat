@@ -7,7 +7,8 @@ import 'errors.dart';
 /// `/api/auth/session`, which answers with a new cookie every time.
 const sessionLifetime = Duration(hours: 8);
 
-/// A signed-in AIS.chat session. Lives in memory only and is never logged.
+/// A signed-in AIS.chat session. Never logged; kept beyond a restart only as
+/// kept_session.dart says.
 class Session {
   Session({required this.cookies, required this.until});
 

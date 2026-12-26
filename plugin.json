@@ -13,7 +13,8 @@
   "actions": [
     {"id": "anmelden", "text": "Bei AIS.chat anmelden", "forAi": true, "timeout": 300},
     {"id": "abmelden", "text": "Von AIS.chat abmelden"},
-    {"id": "portal", "text": "Anmeldeportal wählen …"}
+    {"id": "portal", "text": "Anmeldeportal wählen …"},
+    {"id": "aufrechterhalten", "text": "Anmeldung aufrechterhalten …"}
   ],
   "scriptTemplates": [
     {
