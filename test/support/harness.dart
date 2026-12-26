@@ -109,10 +109,10 @@ class Plugin {
   }
 
   /// moocp ends and starts again: the same app and AIS.chat, a new plugin.
-  Future<Plugin> restarted() async {
+  Future<Plugin> restarted({Duration? stepTimeout}) async {
     await process.stdin.close();
     expect(await process.exitCode, 0);
-    final next = await start(after: this);
+    final next = await start(after: this, stepTimeout: stepTimeout);
     await next.initialize();
     return next;
   }

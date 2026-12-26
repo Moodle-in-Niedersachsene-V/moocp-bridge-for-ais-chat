@@ -2,6 +2,7 @@
 // its session from here, so the question "sign in now?", the sign-in itself and
 // what is kept of it exist once, whatever triggered them.
 import 'dart:async';
+import 'dart:io';
 
 import 'app.dart';
 import 'config.dart';
@@ -151,7 +152,7 @@ class Account {
       cookies: cookies,
       until: DateTime.now().add(sessionLifetime),
     );
-    switch (await checkSession(config.base, session)) {
+    switch (await _check(session)) {
       case SessionCheck.valid:
         break;
       case SessionCheck.expired:
@@ -189,23 +190,29 @@ class Account {
     final epoch = _epoch;
     final session = await storedSession(app, config.base);
     if (session == null) return;
-    final check = await checkSession(config.base, session);
+    // Before asking: the teacher may switch it off while AIS.chat answers.
+    _keep = true;
+    final check = await _check(session);
     // The teacher signed in or out meanwhile.
     if (epoch != _epoch) return;
     if (check == SessionCheck.valid) {
-      _keep = true;
       await _adopt(app, session);
     } else {
       await _drop(app);
     }
   }().whenComplete(() => _restoring = null);
 
+  Future<SessionCheck> _check(Session session) =>
+      checkSession(config.base, session, timeout: config.stepTimeout);
+
   /// At the start of the plugin: as signed in as before, and says so.
   Future<void> start(App app) async {
+    // Nothing waits for this: an error must not end the program. The first
+    // call tries again.
     try {
       await _restore(app);
-    } on AisException {
-      // Not reachable just now; the first call tries again.
+    } on Object catch (error) {
+      stderr.writeln('ais: restore failed: ${error.runtimeType}');
     }
     if (_session == null) await report(app);
   }
@@ -254,7 +261,8 @@ class Account {
       await report(app);
       return deleted
           ? 'Die Anmeldung wird nicht mehr gespeichert.'
-          : _notDeleted;
+          : 'Die gespeicherte Sitzung ließ sich nicht aus dem Schlüsselbund '
+                'löschen; sie wird nicht mehr verwendet und läuft von selbst ab.';
     }
     await _store(app);
     await report(app);
@@ -293,8 +301,7 @@ class Account {
   /// the session is forgotten. The teacher is told what changed.
   Future<bool> _stillValid(App app, Session current) async {
     final before = current.until;
-    final valid =
-        await checkSession(config.base, current) == SessionCheck.valid;
+    final valid = await _check(current) == SessionCheck.valid;
     // Another call may have signed in or out while this one asked.
     if (!identical(_session, current)) return valid;
     if (!valid) {
@@ -310,10 +317,11 @@ class Account {
 
   /// Like an open tab of AIS.chat: keeps the session alive between calls.
   Future<void> _prolong(App app, Session session) async {
+    // The next time or the next call tries again.
     try {
       await _stillValid(app, session);
-    } on AisException {
-      // Not reachable just now; the next time or the next call tries again.
+    } on Object catch (error) {
+      stderr.writeln('ais: keep-alive failed: ${error.runtimeType}');
     }
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -70,7 +71,11 @@ enum SessionCheck { valid, expired, notCleared }
 /// Asks `GET /api/auth/session` with [session] and takes the prolonged cookie
 /// of a session AIS.chat accepts. Throws if AIS.chat cannot be reached or
 /// answers with a server error: that says nothing about the session.
-Future<SessionCheck> checkSession(Uri base, Session session) async {
+Future<SessionCheck> checkSession(
+  Uri base,
+  Session session, {
+  required Duration timeout,
+}) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
   try {
     final request = await client.getUrl(base.resolve('/api/auth/session'));
@@ -80,8 +85,8 @@ Future<SessionCheck> checkSession(Uri base, Session session) async {
       [for (final c in session.cookies) '${c['name']}=${c['value']}']
           .join('; '),
     );
-    final response = await request.close().timeout(const Duration(seconds: 30));
-    final body = await utf8.decoder.bind(response).join();
+    final response = await request.close().timeout(timeout);
+    final body = await utf8.decoder.bind(response).join().timeout(timeout);
     // A redirect to /login: AIS.chat ended the session.
     if (response.isRedirect) return SessionCheck.expired;
     if (response.statusCode != HttpStatus.ok) {
@@ -108,6 +113,8 @@ Future<SessionCheck> checkSession(Uri base, Session session) async {
         ? SessionCheck.notCleared
         : SessionCheck.valid;
   } on IOException {
+    throw const AisException('AIS.chat ist nicht erreichbar.');
+  } on TimeoutException {
     throw const AisException('AIS.chat ist nicht erreichbar.');
   } on FormatException {
     throw const AisException(

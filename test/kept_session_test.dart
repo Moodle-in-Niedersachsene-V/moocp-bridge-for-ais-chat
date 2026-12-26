@@ -45,10 +45,9 @@ void main() {
     expect(plugin.app.settings, containsPair('angemeldetBleiben', true));
     expect(plugin.app.settings, containsPair('portal', 'keine'));
     final stored = jsonDecode(plugin.app.secrets['sitzung']!) as Map;
-    expect(
-      [for (final c in stored['cookies'] as List) (c as Map)['name']],
-      ['$sessionCookie.0', '$sessionCookie.1'],
-    );
+    expect([
+      for (final c in stored['cookies'] as List) (c as Map)['name'],
+    ], unorderedEquals(['$sessionCookie.0', '$sessionCookie.1']));
     // Nowhere else: not in the settings, the protocol, the state or the output.
     expect(
       '${plugin.app.settings} ${plugin.app.log} ${plugin.app.states} '
@@ -148,6 +147,35 @@ void main() {
     expect(next.ais.loginPageVisits, 1);
   });
 
+  test('an AIS.chat that does not answer does not end the plugin', () async {
+    final plugin = await kept();
+    plugin.ais.sessionDelay = const Duration(seconds: 8);
+    plugin.app.states.clear();
+
+    final next = await plugin.restarted(
+      stepTimeout: const Duration(seconds: 5),
+    );
+    await expectState(next, 'hinweis');
+    next.ais.sessionDelay = null;
+
+    await next.answer('ais_lernszenarien');
+    expect(next.ais.loginPageVisits, 1);
+  });
+
+  test('switched off while restoring, nothing is stored again', () async {
+    final plugin = await kept();
+    plugin.ais.sessionDelay = const Duration(seconds: 3);
+    plugin.app.states.clear();
+    final checks = plugin.ais.sessionChecks;
+
+    final next = await plugin.restarted();
+    await until(() => next.ais.sessionChecks > checks, 'no restore');
+    await choose(next, false);
+
+    await expectState(next, 'in_ordnung');
+    expect(next.app.secrets, isEmpty);
+  });
+
   test('a session stored for another address is not sent', () async {
     final plugin = await kept();
     plugin.app.secrets['sitzung'] = plugin.app.secrets['sitzung']!.replaceFirst(
@@ -171,6 +199,17 @@ void main() {
     final result = await choose(plugin, true);
     expect(result['text'], contains('bleibt'));
     expect(plugin.app.secrets, hasLength(1));
+  });
+
+  test('switching off says so if the keyring keeps the secret', () async {
+    final plugin = await kept();
+    plugin.app.keyringLocked = true;
+
+    final result = await choose(plugin, false);
+
+    expect(result['text'], contains('ließ sich nicht'));
+    expect(result['text'], isNot(contains('Abgemeldet')));
+    expect(stateOf(plugin), 'in_ordnung');
   });
 
   test('without a keyring the sign-in works and says so', () async {

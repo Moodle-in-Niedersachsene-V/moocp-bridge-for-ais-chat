@@ -87,6 +87,9 @@ class FakeAis {
   /// AIS.chat answers the session check with a server error.
   bool unavailable = false;
 
+  /// AIS.chat answers the session check this late.
+  Duration? sessionDelay;
+
   /// The cookie names of the last session check.
   List<String> checkedCookies = [];
 
@@ -142,6 +145,7 @@ ${switch (teacher) {
         _redirect(response, '/');
       case '/api/auth/session':
         checkedCookies = [for (final c in request.cookies) c.name];
+        if (sessionDelay != null) await Future<void>.delayed(sessionDelay!);
         if (unavailable) {
           response.statusCode = HttpStatus.badGateway;
           break;
