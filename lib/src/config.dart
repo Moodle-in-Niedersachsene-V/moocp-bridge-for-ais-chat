@@ -8,6 +8,7 @@ class Config {
     this.showPages = false,
     this.stepTimeout = const Duration(seconds: 20),
     this.exitTimeout = const Duration(seconds: 1),
+    this.keepAlive = const Duration(minutes: 15),
   });
 
   /// The AIS.chat instance. Its host also filters the cookies.
@@ -29,6 +30,9 @@ class Config {
   /// How long a browser may take to end before it is killed.
   final Duration exitTimeout;
 
+  /// How often a session is prolonged while the plugin runs.
+  final Duration keepAlive;
+
   static final _aisChat = Uri.parse('https://app.ais-chat.schule');
 
   /// Reads the test switches `AIS_TEST_*`. They count only together with a
@@ -48,8 +52,12 @@ class Config {
     );
     final step = int.tryParse(environment['AIS_TEST_STEP_TIMEOUT_MS'] ?? '');
     final exit = int.tryParse(environment['AIS_TEST_EXIT_TIMEOUT_MS'] ?? '');
+    final keep = int.tryParse(environment['AIS_TEST_KEEPALIVE_MS'] ?? '');
     return Config(
       base: base,
+      keepAlive: keep == null
+          ? const Duration(minutes: 15)
+          : Duration(milliseconds: keep),
       showPages: showPages,
       exitTimeout: exit == null
           ? const Duration(seconds: 1)

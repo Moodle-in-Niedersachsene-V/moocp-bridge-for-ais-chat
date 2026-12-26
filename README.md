@@ -27,7 +27,7 @@ Einen eigenen Installer gibt es nicht.
 
 ## Anmelden
 
-Sie melden sich selbst an, in einem sichtbaren Browserfenster. Das Fenster öffnet sich erst, nachdem Sie einen Hinweis mit „OK“ bestätigt haben, und schließt nach der Anmeldung von selbst. Zum Abbrechen schließen Sie es; nach 4 Minuten gibt das Plugin auf.
+Sie melden sich selbst an, in einem sichtbaren Browserfenster. Das Fenster öffnet sich erst, nachdem Sie einen Hinweis mit „OK“ bestätigt (beim ersten Mal: Ihr [Anmeldeportal](#direkt-beim-landesportal-anmelden) gewählt) haben, und schließt nach der Anmeldung von selbst. Zum Abbrechen schließen Sie es; nach 4 Minuten gibt das Plugin auf.
 
 Ausgelöst wird die Anmeldung
 
@@ -35,13 +35,13 @@ Ausgelöst wird die Anmeldung
 - von der KI mit `ais_anmelden` (etwa am Anfang der Arbeit),
 - von Ihnen auf der Seite „Plugins“ mit „Bei AIS.chat anmelden“; dort melden Sie sich auch ab und sehen, bis wann Sie angemeldet sind.
 
-Die Sitzung gilt etwa 8 Stunden und endet spätestens mit moocp.
+Solange moocp läuft, verlängert das Plugin die Sitzung selbst, wie ein offener Tab von AIS.chat (alle 15 Minuten und bei jedem Werkzeug). Sie endet mit moocp, mit „Von AIS.chat abmelden“, wenn AIS.chat sie beendet oder wenn der Rechner etwa 8 Stunden schläft.
 
 ### Direkt beim Landesportal anmelden
 
-Ohne Einstellung öffnet das Fenster die Anmeldeseite von AIS.chat; dort klicken Sie auf „Mit VIDIS einloggen“ und suchen Ihr Bundesland. Wählen Sie einmal unter „Plugins“ → „Anmeldeportal wählen …“ Ihr Portal, öffnet das Fenster gleich dieses, etwa Moin.Schule, und die Anmeldung dort genügt.
+Beim ersten Anmelden fragt das Plugin nach Ihrem Portal. Mit einem Portal öffnet das Fenster gleich dieses, etwa Moin.Schule, und die Anmeldung dort genügt. Mit „Keine Vorauswahl, nicht mehr fragen“ (etwa bei Zugängen in zwei Ländern) öffnet es die Anmeldeseite von AIS.chat; dort klicken Sie auf „Mit VIDIS einloggen“ und suchen Ihr Bundesland. Brechen Sie die Frage ab, wird nicht angemeldet und nichts gespeichert. Ändern können Sie die Wahl jederzeit unter „Plugins“ → „Anmeldeportal wählen …“.
 
-Zur Wahl stehen die Portale, zu denen VIDIS aus AIS.chat weiterleitet (geprüft am 26.12.2026 bis zur Anmeldeseite des Portals, ohne Anmeldung): Niedersachsen, Sachsen-Anhalt, AIS Nutzerverwaltung, Baden-Württemberg, Bayern, Berlin, Brandenburg, Bremen, Bremerhaven, Hamburg, Hessen, Nordrhein-Westfalen, Saarland (nur bis zur Weiterleitung von VIDIS), Sachsen, Schleswig-Holstein und Thüringen. Gespeichert wird nur die Kennung des Portals, in den Einstellungen des Plugins in moocp.
+Zur Wahl stehen die Portale, zu denen VIDIS aus AIS.chat weiterleitet (geprüft am 26.12.2026 bis zur Anmeldeseite des Portals, ohne Anmeldung): Niedersachsen, Sachsen-Anhalt, AIS Nutzerverwaltung, Baden-Württemberg, Bayern, Berlin, Brandenburg, Bremen, Bremerhaven, Hamburg, Hessen, Nordrhein-Westfalen, Saarland (nur bis zur Weiterleitung von VIDIS), Sachsen, Schleswig-Holstein und Thüringen. Gespeichert wird nur die Kennung des Portals (oder „keine“), in den Einstellungen des Plugins in moocp.
 
 Zeigt das Fenster eine Fehlerseite, wählen Sie „Keine Vorauswahl“.
 
@@ -122,8 +122,9 @@ Eine tägliche Frühwarnung (`.github/workflows/early-warning.yml`) prüft den Q
 Mit dem gebauten Archiv in moocp installiert, nur mit erfundenen Inhalten:
 
 - [ ] Installation: Zustimmungsdialog nennt „inoffiziell“, Skill `ais` wird angeboten, Status „Nicht bei AIS.chat angemeldet“.
-- [ ] Anmelden auf der Seite „Plugins“: Fenster öffnet erst nach „OK“, schließt nach der Anmeldung, Status nennt die Uhrzeit.
+- [ ] Erstes Anmelden auf der Seite „Plugins“: Die Portalwahl erscheint, „Abbrechen“ meldet nicht an; nach der Wahl öffnet das Fenster ohne weiteren Hinweis, schließt nach der Anmeldung, Status nennt die Uhrzeit. Beim nächsten Anmelden kommt nur der Hinweis mit „OK“.
 - [ ] „Anmeldeportal wählen“ → Niedersachsen: Das Fenster öffnet gleich Moin.Schule, nach der Anmeldung dort schließt es und der Status nennt die Uhrzeit. Danach „Keine Vorauswahl“: wieder die Anmeldeseite von AIS.chat.
+- [ ] moocp mehr als 8 Stunden laufen lassen (Rechner wach): weiter angemeldet, die Uhrzeit im Status ist weitergerückt.
 - [ ] Anmeldung durch Schließen des Fensters abbrechen: klare Meldung.
 - [ ] Lernszenarien auflisten und eines vollständig lesen; mit dem Editor in AIS.chat vergleichen.
 - [ ] Eine Vorlage duplizieren und dabei Name, Prompt (aus Datei), Schülerauftrag und Modell setzen; Freigabe prüfen; Ergebnis im Editor ansehen.

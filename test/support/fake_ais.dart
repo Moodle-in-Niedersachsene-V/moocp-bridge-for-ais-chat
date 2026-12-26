@@ -69,6 +69,21 @@ class FakeAis {
   bool speechAvailable = true;
   int _copies = 0;
 
+  /// Seconds the cookies of a new sign-in live in a browser.
+  int loginMaxAge = 28800;
+
+  /// Set: every session check of a valid session answers with a new token that
+  /// lives this long, as Auth.js does. The old one stays valid.
+  Duration? renewal;
+
+  /// Whether a renewed token is small enough for one cookie; Auth.js then
+  /// deletes the numbered ones.
+  bool renewsInOneCookie = false;
+
+  /// How often the session was checked.
+  int get sessionChecks =>
+      requests.where((r) => r == 'GET /api/auth/session').length;
+
   /// The cookie names of the last session check.
   List<String> checkedCookies = [];
 
@@ -120,30 +135,28 @@ ${switch (teacher) {
       case '/login/error':
         _html(response, 'Anmeldung nicht möglich');
       case '/api/auth/callback/vidis':
-        final token = 'geheimes-testtoken-${++_issued}-${'x' * 40}';
-        sessions.add(token);
-        // Auth.js splits large tokens into numbered chunks.
-        final half = token.length ~/ 2;
-        for (final (i, part) in [
-          token.substring(0, half),
-          token.substring(half),
-        ].indexed) {
-          response.headers.add(
-            HttpHeaders.setCookieHeader,
-            '$sessionCookie.$i=$part; Path=/; Max-Age=28800; Secure; '
-            'HttpOnly; SameSite=Lax',
-          );
-        }
+        _issueSession(response, 'Max-Age=$loginMaxAge');
         _redirect(response, '/');
       case '/api/auth/session':
         checkedCookies = [for (final c in request.cookies) c.name];
-        final chunks = {for (final c in request.cookies) c.name: c.value};
-        final token =
-            '${chunks['$sessionCookie.0']}${chunks['$sessionCookie.1']}';
+        final valid = _signedIn(request);
+        if (valid && renewal != null) {
+          final expires = HttpDate.format(DateTime.now().add(renewal!));
+          _issueSession(
+            response,
+            'Expires=$expires',
+            chunked: !renewsInOneCookie,
+          );
+          if (renewsInOneCookie) {
+            for (final i in [0, 1]) {
+              _setCookie(response, '$sessionCookie.$i=', 'Max-Age=0');
+            }
+          }
+        }
         response.headers.contentType = ContentType.json;
         response.write(
           jsonEncode(
-            sessions.contains(token)
+            valid
                 ? {
                     'user': {
                       'id': 'erika-mustermann',
@@ -188,10 +201,38 @@ ${switch (teacher) {
     response.write('<!doctype html><meta charset="utf-8">$body');
   }
 
+  void _issueSession(
+    HttpResponse response,
+    String lifetime, {
+    bool chunked = true,
+  }) {
+    final token = 'geheimes-testtoken-${++_issued}-${'x' * 40}';
+    sessions.add(token);
+    if (!chunked) {
+      _setCookie(response, '$sessionCookie=$token', lifetime);
+      return;
+    }
+    // Auth.js splits large tokens into numbered chunks.
+    final half = token.length ~/ 2;
+    _setCookie(
+      response,
+      '$sessionCookie.0=${token.substring(0, half)}',
+      lifetime,
+    );
+    _setCookie(response, '$sessionCookie.1=${token.substring(half)}', lifetime);
+  }
+
+  static void _setCookie(HttpResponse response, String pair, String lifetime) =>
+      response.headers.add(
+        HttpHeaders.setCookieHeader,
+        '$pair; Path=/; $lifetime; Secure; HttpOnly; SameSite=Lax',
+      );
+
   bool _signedIn(HttpRequest request) {
     final chunks = {for (final c in request.cookies) c.name: c.value};
     return sessions.contains(
-      '${chunks['$sessionCookie.0']}${chunks['$sessionCookie.1']}',
+      chunks[sessionCookie] ??
+          '${chunks['$sessionCookie.0']}${chunks['$sessionCookie.1']}',
     );
   }
 

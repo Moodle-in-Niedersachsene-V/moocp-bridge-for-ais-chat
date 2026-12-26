@@ -29,8 +29,9 @@ class FakeApp {
   /// Which entry (from 0) the teacher picks; null closes the dialog.
   int? picks = 0;
 
-  /// The plugin's stored settings.
-  Map<String, dynamic> settings = {};
+  /// The plugin's stored settings. By default the teacher has already said
+  /// that no portal is preselected, so no sign-in asks for one.
+  Map<String, dynamic> settings = {'portal': 'keine'};
 
   /// The approvals the plugin asked for.
   final approvals = <Map<String, dynamic>>[];

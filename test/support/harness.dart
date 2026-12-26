@@ -54,6 +54,7 @@ class Plugin {
   static Future<Plugin> start({
     Duration? loginTimeout,
     Duration? stepTimeout,
+    Duration? keepAlive,
     Map<String, String> environment = const {},
   }) async {
     final ais = await FakeAis.start();
@@ -74,6 +75,8 @@ class Plugin {
           'AIS_TEST_LOGIN_TIMEOUT_MS': '${loginTimeout.inMilliseconds}',
         if (stepTimeout != null)
           'AIS_TEST_STEP_TIMEOUT_MS': '${stepTimeout.inMilliseconds}',
+        if (keepAlive != null)
+          'AIS_TEST_KEEPALIVE_MS': '${keepAlive.inMilliseconds}',
         'TMPDIR': tmp.path,
         ...environment,
       },
@@ -89,11 +92,13 @@ class Plugin {
   static Future<Plugin> connected({
     Duration? loginTimeout,
     Duration? stepTimeout,
+    Duration? keepAlive,
     Map<String, String> environment = const {},
   }) async {
     final plugin = await start(
       loginTimeout: loginTimeout,
       stepTimeout: stepTimeout,
+      keepAlive: keepAlive,
       environment: environment,
     );
     await plugin.initialize();
