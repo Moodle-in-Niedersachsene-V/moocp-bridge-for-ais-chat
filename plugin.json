@@ -12,7 +12,8 @@
   "skills": ["ais"],
   "actions": [
     {"id": "anmelden", "text": "Bei AIS.chat anmelden", "forAi": true, "timeout": 300},
-    {"id": "abmelden", "text": "Von AIS.chat abmelden"}
+    {"id": "abmelden", "text": "Von AIS.chat abmelden"},
+    {"id": "portal", "text": "Anmeldeportal wählen …"}
   ],
   "scriptTemplates": [
     {

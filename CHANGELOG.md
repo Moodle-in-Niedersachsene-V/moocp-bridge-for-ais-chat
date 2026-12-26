@@ -1,5 +1,9 @@
 # Änderungen
 
+## Nicht veröffentlicht
+
+- „Anmeldeportal wählen …“: Das Anmeldefenster öffnet auf Wunsch gleich das Landesportal (etwa Moin.Schule), ohne Anmeldeseite von AIS.chat und Bundesland-Suche bei VIDIS.
+
 ## 0.1.0 (2026-12-25)
 
 Erste Version der Brücke für AIS.chat. Inoffizielles Plugin, nicht von der FWU.

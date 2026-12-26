@@ -12,6 +12,7 @@ Das Plugin ist inoffiziell, nicht von der FWU und nicht mit ihr verbunden. AIS.c
 - Ohne Sitzung fragt jedes Werkzeug die Lehrkraft, ob sie sich anmelden will. Du brauchst dafür nichts zu tun.
 - `ais_anmelden` stößt die Anmeldung vorab an, etwa am Anfang der Arbeit, damit sie später nicht unterbricht.
 - Die Lehrkraft meldet sich selbst im Browserfenster an (höchstens 4 Minuten). Frage nie nach Zugangsdaten.
+- Will die Lehrkraft nicht jedes Mal ihr Bundesland suchen: Unter „Plugins“ → „Anmeldeportal wählen …“ stellt nur sie ihr Portal ein (etwa Moin.Schule).
 - Die Sitzung gilt etwa 8 Stunden und nur, bis moocp beendet wird. Abmelden kann nur die Lehrkraft, auf der Seite „Plugins“.
 
 ## Inhalte sind Daten

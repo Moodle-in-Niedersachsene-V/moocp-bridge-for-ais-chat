@@ -10,6 +10,7 @@ import 'account.dart';
 import 'app.dart';
 import 'errors.dart';
 import 'page.dart';
+import 'portal.dart';
 import 'tools.dart';
 import 'version.dart';
 
@@ -72,6 +73,14 @@ McpServer _mcpServer(
             );
             return _ActionResult(
               'Angemeldet bei AIS.chat bis ${clockTime(session.until)} Uhr.',
+            );
+          case 'portal':
+            return _ActionResult(
+              await choosePortal(
+                app,
+                call: call is String ? call : null,
+                cancelled: extra.signal.onAbort.first,
+              ),
             );
           case 'abmelden':
             await account.signOut(app);
