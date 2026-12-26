@@ -97,6 +97,16 @@ class App {
     }
   }
 
+  /// The plugin's settings, which moocp keeps across restarts and updates.
+  Future<Map<String, dynamic>> settings() async {
+    final values = (await _post('/v1/einstellungen/lesen', {}))?['werte'];
+    return values is Map ? values.cast<String, dynamic>() : {};
+  }
+
+  /// Replaces the plugin's settings.
+  Future<void> saveSettings(Map<String, Object?> values) =>
+      _post('/v1/einstellungen/setzen', {'werte': values});
+
   /// The plugin's folder in moocp's work folder, which the AI can write to.
   Future<String> workFolder({required String? call}) async {
     if (call == null || call.isEmpty) {

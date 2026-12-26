@@ -37,6 +37,14 @@ Ausgelöst wird die Anmeldung
 
 Die Sitzung gilt etwa 8 Stunden und endet spätestens mit moocp.
 
+### Direkt beim Landesportal anmelden
+
+Ohne Einstellung öffnet das Fenster die Anmeldeseite von AIS.chat; dort klicken Sie auf „Mit VIDIS einloggen“ und suchen Ihr Bundesland. Wählen Sie einmal unter „Plugins“ → „Anmeldeportal wählen …“ Ihr Portal, öffnet das Fenster gleich dieses, etwa Moin.Schule, und die Anmeldung dort genügt.
+
+Zur Wahl stehen die Portale, zu denen VIDIS aus AIS.chat weiterleitet (geprüft am 26.12.2026 bis zur Anmeldeseite des Portals, ohne Anmeldung): Niedersachsen, Sachsen-Anhalt, AIS Nutzerverwaltung, Baden-Württemberg, Bayern, Berlin, Brandenburg, Bremen, Bremerhaven, Hamburg, Hessen, Nordrhein-Westfalen, Saarland (nur bis zur Weiterleitung von VIDIS), Sachsen, Schleswig-Holstein und Thüringen. Gespeichert wird nur die Kennung des Portals, in den Einstellungen des Plugins in moocp.
+
+Zeigt das Fenster eine Fehlerseite, wählen Sie „Keine Vorauswahl“.
+
 ## Werkzeuge
 
 | Werkzeug | Was es tut | Freigabe |
@@ -115,6 +123,7 @@ Mit dem gebauten Archiv in moocp installiert, nur mit erfundenen Inhalten:
 
 - [ ] Installation: Zustimmungsdialog nennt „inoffiziell“, Skill `ais` wird angeboten, Status „Nicht bei AIS.chat angemeldet“.
 - [ ] Anmelden auf der Seite „Plugins“: Fenster öffnet erst nach „OK“, schließt nach der Anmeldung, Status nennt die Uhrzeit.
+- [ ] „Anmeldeportal wählen“ → Niedersachsen: Das Fenster öffnet gleich Moin.Schule, nach der Anmeldung dort schließt es und der Status nennt die Uhrzeit. Danach „Keine Vorauswahl“: wieder die Anmeldeseite von AIS.chat.
 - [ ] Anmeldung durch Schließen des Fensters abbrechen: klare Meldung.
 - [ ] Lernszenarien auflisten und eines vollständig lesen; mit dem Editor in AIS.chat vergleichen.
 - [ ] Eine Vorlage duplizieren und dabei Name, Prompt (aus Datei), Schülerauftrag und Modell setzen; Freigabe prüfen; Ergebnis im Editor ansehen.

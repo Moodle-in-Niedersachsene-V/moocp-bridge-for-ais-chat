@@ -47,6 +47,9 @@ class FakeAis {
   /// AIS.chat ends the session (backchannel logout) when an editor is opened.
   bool logsOutInEditor = false;
 
+  /// The `vidis_idp_hint` of every sign-in that reached the provider.
+  final portalHints = <String?>[];
+
   /// What was written, in order: `<id> <field>` or `duplicate <id>`.
   final writes = <String>[];
 
@@ -97,6 +100,11 @@ class FakeAis {
     requests.add('${request.method} $path');
     final response = request.response;
     switch (path) {
+      case '/login' when request.uri.queryParameters['vidis_idp_hint'] != null:
+        // As AIS.chat's proxy does: on to VIDIS without the login page.
+        _redirect(response, '/api/auth/vidis-signin?${request.uri.query}');
+      case '/api/auth/vidis-signin':
+        _redirect(response, '$_providerAddress/authorize?${request.uri.query}');
       case '/login':
         final target = '$_providerAddress/authorize';
         _html(response, '''
@@ -163,6 +171,7 @@ ${switch (teacher) {
       HttpHeaders.setCookieHeader,
       'anbieter-sitzung=nur-fuer-den-anbieter; Path=/',
     );
+    portalHints.add(request.uri.queryParameters['vidis_idp_hint']);
     _redirect(response, switch (provider) {
       Provider.accepts => '$address/api/auth/callback/vidis?code=1',
       Provider.fails => '$address/login?error=OAuthCallbackError',

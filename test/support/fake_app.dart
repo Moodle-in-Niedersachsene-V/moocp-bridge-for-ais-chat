@@ -29,6 +29,9 @@ class FakeApp {
   /// Which entry (from 0) the teacher picks; null closes the dialog.
   int? picks = 0;
 
+  /// The plugin's stored settings.
+  Map<String, dynamic> settings = {};
+
   /// The approvals the plugin asked for.
   final approvals = <Map<String, dynamic>>[];
 
@@ -109,6 +112,11 @@ class FakeApp {
                   'gewaehlt': [picks],
                 },
         );
+      case '/v1/einstellungen/lesen':
+        return answer({'werte': settings});
+      case '/v1/einstellungen/setzen':
+        settings = (data['werte'] as Map).cast<String, dynamic>();
+        return answer({});
       case '/v1/freigabe':
         if (request.headers.value('Moocp-Aufruf') != testCallToken) {
           return answer({'fehler': 'token'}, HttpStatus.forbidden);

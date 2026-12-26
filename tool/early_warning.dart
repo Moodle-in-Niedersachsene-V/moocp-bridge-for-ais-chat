@@ -161,6 +161,18 @@ const _anchors = [
     r'if \(result\.success\) \{[^}]*setOpen\(false\)',
     'Beenden-Dialog schließt bei Erfolg',
   ),
+  // The direct way to the teacher's login portal (lib/src/portal.dart).
+  (
+    '$_app/proxy.ts',
+    r"pathname === '/login'[\s\S]*get\('vidis_idp_hint'\)"
+        r"[\s\S]*pathname = '/api/auth/vidis-signin'",
+    '`/login?vidis_idp_hint=` führt zu VIDIS',
+  ),
+  (
+    '$_app/app/api/auth/vidis-signin/route.ts',
+    r"signIn\('vidis'[^;]*\{ vidis_idp_hint \}\)",
+    '`vidis_idp_hint` wird an VIDIS durchgereicht',
+  ),
   (
     '$_app/app/(unauth)/ua/learning-scenarios/[learningScenarioId]/dialog/'
         'page.tsx',

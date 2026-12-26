@@ -6,6 +6,7 @@ import 'dart:async';
 import 'app.dart';
 import 'config.dart';
 import 'errors.dart';
+import 'portal.dart';
 import 'session.dart';
 import 'sign_in.dart';
 
@@ -86,20 +87,33 @@ class Account {
     Future<void>? cancelled,
   ) async {
     final abort = Future.any([_shutdown.future, ?cancelled]);
+    final portal = await storedPortal(app);
+    const settingName = 'Unter „Plugins“ → „Anmeldeportal wählen“';
+    final page = portal == null
+        ? 'der Anmeldeseite von AIS.chat'
+        : 'der Anmeldung über ${portal.name}';
+    final tip = portal == null
+        ? 'Tipp: $settingName überspringen Sie die Anmeldeseite und die '
+              'Suche nach Ihrem Bundesland.'
+        : '$settingName stellen Sie ein anderes Portal ein.';
     final confirmed = await app.hint(
       call: call,
       title: 'Bei AIS.chat anmelden',
       text:
-          'Nach „OK“ öffnet sich ein Browserfenster mit der Anmeldeseite '
-          'von AIS.chat. Dort melden Sie sich selbst an; die KI sieht Ihre '
-          'Zugangsdaten nie. Das Fenster schließt danach von selbst. Wenn '
-          'Sie sich jetzt nicht anmelden wollen, schließen Sie das Fenster.',
+          'Nach „OK“ öffnet sich ein Browserfenster mit $page. Dort melden '
+          'Sie sich selbst an; die KI sieht Ihre Zugangsdaten nie. Das '
+          'Fenster schließt danach von selbst. Wenn Sie sich jetzt nicht '
+          'anmelden wollen, schließen Sie das Fenster.\n\n$tip',
       cancelled: abort,
     );
     if (!confirmed || _shutdown.isCompleted) {
       throw const AisException('Nicht angemeldet: Anmeldung abgebrochen.');
     }
-    final cookies = await signInWithBrowser(config, cancelled: abort);
+    final cookies = await signInWithBrowser(
+      config,
+      portal: portal,
+      cancelled: abort,
+    );
     switch (await checkSession(config.base, cookies)) {
       case SessionCheck.valid:
         break;

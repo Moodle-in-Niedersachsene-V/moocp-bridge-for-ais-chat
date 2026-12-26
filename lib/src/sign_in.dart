@@ -6,6 +6,7 @@ import 'dart:async';
 import 'browser/browser.dart';
 import 'config.dart';
 import 'errors.dart';
+import 'portal.dart';
 
 /// How the navigation [url] ends the sign-in: null while it is still running,
 /// `true` once the browser is back in AIS.chat. Throws if it failed.
@@ -25,11 +26,12 @@ bool? _outcome(Uri url, Uri base) {
   return true;
 }
 
-/// Opens the browser at the sign-in page and returns the cookies of the
+/// Opens the browser at the sign-in page, or with [portal] straight there, and returns the cookies of the
 /// AIS.chat host. Browser and profile are gone afterwards in every case:
 /// success, failure, closed window, timeout and [cancelled].
 Future<List<Map<String, dynamic>>> signInWithBrowser(
   Config config, {
+  Portal? portal,
   required Future<void> cancelled,
 }) async {
   final browser = await Browser.launch(headless: config.headless);
@@ -73,7 +75,16 @@ Future<List<Map<String, dynamic>>> signInWithBrowser(
         ),
       ),
     );
-    unawaited(browser.navigate(config.base.resolve('/login')).catchError(fail));
+    final login = config.base.resolve('/login');
+    unawaited(
+      browser
+          .navigate(
+            portal == null
+                ? login
+                : login.replace(queryParameters: {'vidis_idp_hint': portal.id}),
+          )
+          .catchError(fail),
+    );
     await done.future;
     final cookies = await browser.cookies(
       config.base.resolve('/api/auth/session'),
