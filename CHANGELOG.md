@@ -1,6 +1,6 @@
 # Änderungen
 
-## 0.1.2 (noch nicht veröffentlicht)
+## 0.1.2 (2026-12-26)
 
 - Beim ersten Anmelden fragt das Plugin nach dem Anmeldeportal; „Keine Vorauswahl, nicht mehr fragen“ stellt die Frage ab. Nach der Wahl entfällt der Hinweis mit „OK“.
 - Die Anmeldung bleibt erhalten, solange moocp läuft: Das Plugin übernimmt das verlängerte Sitzungs-Cookie von AIS.chat, statt nach 8 Stunden eine neue Anmeldung zu verlangen.
