@@ -1,7 +1,7 @@
 {
   "name": "Brücke für AIS.chat",
   "shortName": "ais",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": 3,
   "tools": true,
   "program": "ais.exe",

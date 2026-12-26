@@ -1,7 +1,7 @@
 # Plugin "ais" (Brücke für AIS.chat) for moocp: an MCP server on 127.0.0.1.
 name: ais_bridge
 description: Unofficial moocp plugin that connects the AI with AIS.chat.
-version: 0.1.0
+version: 0.1.1
 publish_to: none
 
 environment:

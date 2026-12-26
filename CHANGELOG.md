@@ -1,6 +1,6 @@
 # Änderungen
 
-## Nicht veröffentlicht
+## 0.1.1 (2026-12-26)
 
 - „Anmeldeportal wählen …“: Das Anmeldefenster öffnet auf Wunsch gleich das Landesportal (etwa Moin.Schule), ohne Anmeldeseite von AIS.chat und Bundesland-Suche bei VIDIS.
 
