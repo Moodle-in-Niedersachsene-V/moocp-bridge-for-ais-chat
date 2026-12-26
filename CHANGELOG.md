@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.2 (2026-12-26)
+
+- Beim ersten Anmelden fragt das Plugin nach dem Anmeldeportal; „Keine Vorauswahl, nicht mehr fragen“ stellt die Frage ab. Nach der Wahl entfällt der Hinweis mit „OK“.
+- Die Anmeldung bleibt erhalten, solange moocp läuft: Das Plugin übernimmt das verlängerte Sitzungs-Cookie von AIS.chat, statt nach 8 Stunden eine neue Anmeldung zu verlangen.
+- „Anmeldung aufrechterhalten“ (auf Wunsch, Vorgabe aus): Die Anmeldung übersteht auch einen Neustart von moocp. Gespeichert wird nur das Sitzungs-Cookie im Geheimnisspeicher von moocp; „Von AIS.chat abmelden“ löscht es.
+
 ## 0.1.1 (2026-12-26)
 
 - „Anmeldeportal wählen …“: Das Anmeldefenster öffnet auf Wunsch gleich das Landesportal (etwa Moin.Schule), ohne Anmeldeseite von AIS.chat und Bundesland-Suche bei VIDIS.

@@ -34,16 +34,60 @@ const portals = [
 ];
 
 const _setting = 'portal';
+
+/// Stored once the teacher wants no portal preselected.
+const _noneId = 'keine';
 const _none = 'Keine Vorauswahl (Anmeldeseite von AIS.chat)';
 
-/// The stored portal, or null. Never fails: without it the sign-in still works.
-Future<Portal?> storedPortal(App app) async {
+/// What the teacher decided: a portal, or with `portal: null` none.
+typedef PortalChoice = ({Portal? portal});
+
+/// The stored choice, or null if the teacher has not decided yet. Never fails:
+/// with unreadable settings the sign-in works as without a preselection.
+Future<PortalChoice?> storedChoice(App app) async {
   try {
     final id = (await app.settings())[_setting];
-    return portals.where((p) => p.id == id).firstOrNull;
+    if (id == _noneId) return (portal: null);
+    final portal = portals.where((p) => p.id == id).firstOrNull;
+    return portal == null ? null : (portal: portal);
   } on AisException {
-    return null;
+    return (portal: null);
   }
+}
+
+Future<void> _store(App app, Portal? portal) =>
+    app.saveSettings({_setting: portal?.id ?? _noneId});
+
+/// Asks during a sign-in, before the first window opens. Returns null if the
+/// teacher cancelled, which stores nothing.
+Future<PortalChoice?> askForPortal(
+  App app, {
+  required String? call,
+  Future<void>? cancelled,
+}) async {
+  final chosen = await app.choose(
+    call: call,
+    title: 'Anmeldeportal wählen',
+    text:
+        'Womit melden Sie sich bei AIS.chat an? Danach öffnet sich ein '
+        'Browserfenster, in dem Sie sich selbst anmelden; die KI sieht Ihre '
+        'Zugangsdaten nie. Das Fenster schließt danach von selbst.\n\n'
+        'Ihre Wahl wird gespeichert. Ändern können Sie sie später unter '
+        '„Plugins“ → „Anmeldeportal wählen …“.',
+    entries: [
+      for (final portal in portals) portal.name,
+      'Keine Vorauswahl, nicht mehr fragen',
+    ],
+    cancelled: cancelled,
+  );
+  if (chosen == null || chosen < 0 || chosen > portals.length) return null;
+  final portal = chosen == portals.length ? null : portals[chosen];
+  try {
+    await _store(app, portal);
+  } on AisException {
+    // Then the next sign-in asks again; this one goes on.
+  }
+  return (portal: portal);
 }
 
 /// Lets the teacher choose the portal in a dialog of moocp. Returns what to
@@ -53,13 +97,16 @@ Future<String> choosePortal(
   required String? call,
   Future<void>? cancelled,
 }) async {
-  final current = await storedPortal(app);
+  final stored = await storedChoice(app);
+  final current = stored == null
+      ? 'noch nicht gewählt'
+      : stored.portal?.name ?? _none;
   final chosen = await app.choose(
     call: call,
     title: 'Anmeldeportal wählen',
     text:
         'Womit melden Sie sich bei AIS.chat an? Das Anmeldefenster öffnet '
-        'dann gleich Ihr Portal. Zurzeit: ${current?.name ?? _none}.',
+        'dann gleich Ihr Portal. Zurzeit: $current.',
     entries: [_none, for (final portal in portals) portal.name],
     cancelled: cancelled,
   );
@@ -67,7 +114,7 @@ Future<String> choosePortal(
     return 'Nichts geändert.';
   }
   final portal = chosen == 0 ? null : portals[chosen - 1];
-  await app.saveSettings({_setting: ?portal?.id});
+  await _store(app, portal);
   return portal == null
       ? 'Die Anmeldung beginnt wieder auf der Anmeldeseite von AIS.chat.'
       : 'Die Anmeldung öffnet jetzt gleich ${portal.name}.';

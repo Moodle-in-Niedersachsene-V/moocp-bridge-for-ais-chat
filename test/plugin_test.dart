@@ -55,7 +55,12 @@ void main() {
     expect((json['publisher'] as String).length, lessThanOrEqualTo(100));
     expect(
       {for (final a in json['actions'] as List) (a as Map)['id']: a['forAi']},
-      {'anmelden': true, 'abmelden': null, 'portal': null},
+      {
+        'anmelden': true,
+        'abmelden': null,
+        'portal': null,
+        'aufrechterhalten': null,
+      },
     );
   });
 

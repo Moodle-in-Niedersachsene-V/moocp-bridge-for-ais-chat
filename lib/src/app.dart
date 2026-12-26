@@ -103,9 +103,34 @@ class App {
     return values is Map ? values.cast<String, dynamic>() : {};
   }
 
-  /// Replaces the plugin's settings.
-  Future<void> saveSettings(Map<String, Object?> values) =>
-      _post('/v1/einstellungen/setzen', {'werte': values});
+  /// Changes the settings in [values] and keeps the others: moocp only takes
+  /// all of them at once.
+  Future<void> saveSettings(Map<String, Object?> values) {
+    final done = _saving.then(
+      (_) async => _post('/v1/einstellungen/setzen', {
+        'werte': {...await settings(), ...values},
+      }),
+    );
+    _saving = done.then((_) {}, onError: (Object _) {});
+    return done;
+  }
+
+  Future<void> _saving = Future.value();
+
+  /// A secret in moocp's secret store (the system's keyring), or null if there
+  /// is none.
+  Future<String?> secret(String name) async {
+    final value = (await _post('/v1/geheimnis/lesen', {
+      'name': name,
+    }, missingIsEmpty: true))?['wert'];
+    return value is String ? value : null;
+  }
+
+  Future<void> saveSecret(String name, String value) =>
+      _post('/v1/geheimnis/setzen', {'name': name, 'wert': value});
+
+  Future<void> deleteSecret(String name) =>
+      _post('/v1/geheimnis/loeschen', {'name': name}, missingIsEmpty: true);
 
   /// The plugin's folder in moocp's work folder, which the AI can write to.
   Future<String> workFolder({required String? call}) async {
@@ -141,6 +166,7 @@ class App {
     Map<String, Object?> data, {
     String? call,
     Future<void>? cancelled,
+    bool missingIsEmpty = false,
   }) async {
     final target = address();
     if (target == null) {
@@ -157,6 +183,9 @@ class App {
         request.add(utf8.encode(jsonEncode(data)));
         final response = await request.close();
         final text = await utf8.decoder.bind(response).join();
+        if (missingIsEmpty && response.statusCode == HttpStatus.notFound) {
+          return {};
+        }
         if (response.statusCode != HttpStatus.ok) {
           throw AisException(
             'moocp hat die Anfrage abgelehnt (HTTP ${response.statusCode}).',

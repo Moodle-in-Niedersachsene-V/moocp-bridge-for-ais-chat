@@ -29,8 +29,18 @@ class FakeApp {
   /// Which entry (from 0) the teacher picks; null closes the dialog.
   int? picks = 0;
 
-  /// The plugin's stored settings.
-  Map<String, dynamic> settings = {};
+  /// The plugin's stored settings. By default the teacher has already said
+  /// that no portal is preselected, so no sign-in asks for one.
+  Map<String, dynamic> settings = {
+    'portal': 'keine',
+    'angemeldetBleiben': false,
+  };
+
+  /// moocp's secret store: name to value.
+  final secrets = <String, String>{};
+
+  /// The keyring cannot be used: every write, read and deletion fails.
+  bool keyringLocked = false;
 
   /// The approvals the plugin asked for.
   final approvals = <Map<String, dynamic>>[];
@@ -117,6 +127,24 @@ class FakeApp {
       case '/v1/einstellungen/setzen':
         settings = (data['werte'] as Map).cast<String, dynamic>();
         return answer({});
+      case '/v1/geheimnis/setzen' ||
+          '/v1/geheimnis/lesen' ||
+          '/v1/geheimnis/loeschen':
+        if (keyringLocked) {
+          return answer({'fehler': 'keyring'}, HttpStatus.serviceUnavailable);
+        }
+        final name = data['name'] as String;
+        if (path.endsWith('setzen')) {
+          secrets[name] = data['wert'] as String;
+          return answer({});
+        }
+        final value = path.endsWith('lesen')
+            ? secrets[name]
+            : secrets.remove(name);
+        if (value == null) {
+          return answer({'fehler': 'none'}, HttpStatus.notFound);
+        }
+        return answer(path.endsWith('lesen') ? {'wert': value} : {});
       case '/v1/freigabe':
         if (request.headers.value('Moocp-Aufruf') != testCallToken) {
           return answer({'fehler': 'token'}, HttpStatus.forbidden);

@@ -55,7 +55,7 @@ McpServer _mcpServer(
   );
   final app = App(address: () => _appAddress(server), key: key);
   // Reporting the state never fails; nothing waits for it.
-  server.server.oninitialized = () => unawaited(account.report(app));
+  server.server.oninitialized = () => unawaited(account.start(app));
   // `tools: true` in plugin.json.
   registerTools(server, app, account, pages);
 
@@ -82,9 +82,16 @@ McpServer _mcpServer(
                 cancelled: extra.signal.onAbort.first,
               ),
             );
+          case 'aufrechterhalten':
+            return _ActionResult(
+              await account.chooseKeep(
+                app,
+                call: call is String ? call : null,
+                cancelled: extra.signal.onAbort.first,
+              ),
+            );
           case 'abmelden':
-            await account.signOut(app);
-            return const _ActionResult('Bei AIS.chat abgemeldet.');
+            return _ActionResult(await account.signOut(app));
           default:
             return const _ActionResult('Unbekannte Aktion.', isError: true);
         }
