@@ -197,8 +197,8 @@ Future<HttpServer> _playAisChat() async {
   return server;
 }
 
-/// The moocp app: no portal preselected, nothing kept, confirms the hint before the sign-in
-/// and takes the rest.
+/// The moocp app: no portal preselected, nothing kept, takes the
+/// rest.
 Future<HttpServer> _playApp() async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((request) async {

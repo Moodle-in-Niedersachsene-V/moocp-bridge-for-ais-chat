@@ -152,6 +152,8 @@ Future<List<String>> materialFacts(
   return [
     'Material bisher: ${all([...files, ...links])}',
     '${change.remove ? 'Wird entfernt' : 'Kommt hinzu'}: ${all(names)}',
+    if (change.remove && change.fileNames.isNotEmpty)
+      'Entfernte Dateien sind in AIS.chat gelöscht.',
   ];
 }
 

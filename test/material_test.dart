@@ -111,14 +111,34 @@ void main() {
     expect(scenario.files, ['bleibt.txt']);
     expect(scenario.links, ['https://example.org/b']);
     expect(answer['geprüft'], true);
+    // AIS.chat deletes the file for good: asked on every level.
+    final approval = plugin.app.approvals.single;
+    expect(approval['ab'], 'keine');
     expect(
-      plugin.app.approvals.single['zusammenfassung'],
+      approval['zusammenfassung'],
       contains('Wird entfernt: alt.pdf, https://example.org/a'),
+    );
+    expect(
+      approval['zusammenfassung'],
+      contains('Entfernte Dateien sind in AIS.chat gelöscht'),
     );
     expect(
       plugin.app.log.single,
       startsWith('ais_material_entfernen, Szenario $_bruch'),
     );
+  });
+
+  test('removing only links follows the teacher\'s level', () async {
+    final plugin = await withScenario(
+      _fractions(links: ['https://example.org/a']),
+    );
+
+    await plugin.answer('ais_material_entfernen', {
+      'szenario': _bruch,
+      'links': ['https://example.org/a'],
+    });
+
+    expect(plugin.app.approvals.single['ab'], 'mittel');
   });
 
   test(

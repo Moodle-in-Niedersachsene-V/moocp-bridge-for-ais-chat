@@ -18,6 +18,12 @@ import 'problem.dart';
 import 'sharing.dart';
 import 'writing.dart';
 
+/// Where moocp's level may let a write pass without a window, the chat is where
+/// the teacher says yes.
+const _consent =
+    'Erst aufrufen, wenn die Lehrkraft dem im Chat ausdrücklich zugestimmt '
+    'hat';
+
 /// Seconds moocp waits for a tool: the sign-in alone may take four minutes.
 const _timeLimit = 420;
 
@@ -111,8 +117,10 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
       title: title,
       description:
           '${remove ? 'Entfernt Dateien und Links aus' : 'Hängt Dateien und Links an'} '
-          'einem eigenen Lernszenario in AIS.chat. Läuft über die Freigabe von '
-          'moocp. Schlägt es fehl, nicht ungeprüft wiederholen.',
+          'einem eigenen Lernszenario in AIS.chat. $_consent (Szenario und '
+          'Material nennen). Läuft über die Freigabe von moocp. '
+          '${remove ? 'Entfernte Dateien löscht AIS.chat endgültig. ' : ''}'
+          'Schlägt es fehl, nicht ungeprüft wiederholen.',
       properties: {
         'szenario': _scenarioProperty,
         'dateien': JsonSchema.array(
@@ -140,9 +148,11 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
     'ais_lernszenario_aendern',
     title: 'Lernszenario ändern',
     description:
-        'Ändert ein eigenes Lernszenario in AIS.chat. Läuft über die Freigabe '
-        'von moocp. Nur die angegebenen Felder ändern sich. Schlägt das '
-        'Schreiben fehl, nicht ungeprüft wiederholen.',
+        'Ändert ein eigenes Lernszenario in AIS.chat. $_consent (Szenario und '
+        'Änderungen nennen). Läuft über die Freigabe von moocp. Nur die '
+        'angegebenen Felder ändern sich; die Antwort nennt unter „vorher“ '
+        'die alten Werte. Schlägt das Schreiben fehl, nicht ungeprüft '
+        'wiederholen.',
     properties: {'szenario': _scenarioProperty, ..._writeProperties},
     required: const ['szenario'],
     readOnly: false,
@@ -182,14 +192,22 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
           await openEditor(page, id, step);
           final (_, now) = await plan(page, changes, step);
           await write(page, changes, now, record, step);
-          return _written(
-            page,
-            id,
-            '${now['name'] ?? scenario.name}',
-            now,
-            record,
-            step,
-          );
+          return {
+            ...await _written(
+              page,
+              id,
+              '${now['name'] ?? scenario.name}',
+              now,
+              record,
+              step,
+            ),
+            // AIS.chat keeps no versions: without an approval window this is
+            // how the old values can be written back.
+            'vorher': {
+              for (final field in now.keys)
+                fieldLabels[field]!: before.fields[field],
+            },
+          };
         });
       });
     },
@@ -200,8 +218,8 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
     title: 'Lernszenario duplizieren',
     description:
         'Dupliziert ein eigenes Lernszenario in AIS.chat und setzt in der '
-        'Kopie gleich die angegebenen Felder. Läuft über die Freigabe von '
-        'moocp. '
+        'Kopie gleich die angegebenen Felder. $_consent (Vorlage und '
+        'Änderungen nennen). Läuft über die Freigabe von moocp. '
         'Schlägt es fehl, nie ungeprüft wiederholen: Die Kopie kann schon da '
         'sein.',
     properties: {
@@ -256,7 +274,8 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
     title: 'Lernszenario teilen',
     description:
         'Teilt ein eigenes Lernszenario mit Lernenden und liefert den '
-        'Schüler-Link, das Ablaufdatum und den Namen. Beliebige Dauer bis '
+        'Schüler-Link, das Ablaufdatum und den Namen. $_consent: Nenne dabei '
+        'Szenario, Dauer und Token-Limit. Beliebige Dauer bis '
         '130 Tage, das Plugin verlängert dafür selbst; eine Freigabe der '
         'Lehrkraft für alles. Ist es schon geteilt, wird um die Dauer '
         'verlängert; mit „tokenLimit“ wird dabei oder allein das Token-Limit '
@@ -301,8 +320,10 @@ void registerTools(McpServer server, App app, Account account, Pages pages) {
     'ais_teilen_beenden',
     title: 'Teilen beenden',
     description:
-        'Beendet das Teilen eines eigenen Lernszenarios: Der Schüler-Link '
-        'gilt dann nicht mehr. Die Lehrkraft gibt vorher frei.',
+        'Beendet das Teilen eines eigenen Lernszenarios. Schüler-Link und '
+        'Teilnahme-Code gelten dann für immer nicht mehr. $_consent (Szenario '
+        'nennen). Die Lehrkraft gibt zusätzlich in moocp frei, auf jeder '
+        'Stufe.',
     properties: {
       'szenario': _scenarioProperty,
       'zusammenfassung': _writeProperties['zusammenfassung']!,
@@ -467,9 +488,7 @@ class _Call {
       picture: changes.picture?.uri.pathSegments.last,
     ),
     aiSummary: arguments['zusammenfassung']?.toString(),
-    // Sharing publishes outward: asked on every level.
-    publishes:
-        values['mitSchuleGeteilt'] == true || values['linkZugang'] == true,
+    destroys: changes.picture != null && replacesPicture(before),
     cancelled: cancelled,
   );
 
@@ -509,6 +528,8 @@ class _Call {
           material: await materialFacts(change, editor),
         ),
         aiSummary: arguments['zusammenfassung']?.toString(),
+        // AIS.chat deletes a removed file; a link can be added again.
+        destroys: change.remove && change.fileNames.isNotEmpty,
         cancelled: cancelled,
       );
       final record = WriteRecord(tool)..scenarioId = id;

@@ -39,6 +39,7 @@ Future<(Before, Map<String, Object>)> plan(
     }
     fields['linkZugang'] = false;
     fields.remove('autor');
+    fields.remove('bild');
   }
   final wanted = {...changes.values};
 
@@ -161,6 +162,11 @@ Future<List<String>> _selectOptions(
   return options.cast<String>();
 }
 
+/// Whether a new picture deletes one: AIS.chat removes the old file, and the
+/// plugin cannot read it back. A copy has a picture of its own, so its
+/// template keeps the original.
+bool replacesPicture(Before before) => before.fields['bild'] == true;
+
 /// The lines of the approval, all determined by the plugin. [values] are the
 /// values that will change, [fields] the ones before.
 List<String> facts({
@@ -205,6 +211,8 @@ List<String> facts({
               '${files.isEmpty && links.isEmpty ? 'keines' : shortened([...files, ...links].join(', '), 200)}',
         ],
     if (picture != null) 'Bild (neu): ${shortened(picture, 60)}',
+    if (picture != null && replacesPicture(before))
+      'Das bisherige Bild ist danach gelöscht.',
     for (final MapEntry(key: field, value: value) in values.entries)
       if (!const {
         'name',

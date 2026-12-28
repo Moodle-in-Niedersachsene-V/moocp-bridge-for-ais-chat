@@ -35,7 +35,6 @@ void main() {
     plugin.ais.renewal = null;
     endOlderTokens(plugin);
     await plugin.answer('ais_lernszenarien');
-    expect(plugin.app.hints, hasLength(1));
     expect(plugin.ais.loginPageVisits, 1);
     expect('${plugin.errorOutput}', isNot(contains('testtoken')));
   });
@@ -72,7 +71,7 @@ void main() {
       'the session was not prolonged: ${plugin.app.states.last}',
     );
 
-    expect(plugin.app.hints, hasLength(1));
+    expect(plugin.ais.loginPageVisits, 1);
   });
 
   test('the running plugin reports a session AIS.chat ended', () async {

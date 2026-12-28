@@ -25,14 +25,14 @@ List<Scenario> _some() => [
 ];
 
 void main() {
-  test('lists the own learning scenarios, asking to sign in first', () async {
+  test('lists the own learning scenarios, signing in first', () async {
     final plugin = await Plugin.connected();
     plugin.ais.scenarios.addAll(_some());
     plugin.ais.rememberedTab = 'all';
 
     final answer = await plugin.answer('ais_lernszenarien');
 
-    expect(plugin.app.hints.single['titel'], 'Bei AIS.chat anmelden');
+    expect(plugin.ais.loginPageVisits, 1);
     final list = (answer['lernszenarien'] as List).cast<Map>();
     // Last changed first; only the teacher's own.
     expect([for (final s in list) s['name']], ['Fotosynthese', 'Bruchrechnen']);
@@ -286,19 +286,27 @@ void main() {
     expect(Plugin.textOf(result), contains('Sitzung bei AIS.chat ist abgelau'));
     expect(plugin.app.states.last['zustand'], 'hinweis');
     await plugin.expectNoBrowserLeft();
+    // The editor had redirected to the login page, too.
+    final visits = plugin.ais.loginPageVisits;
     await plugin.answer('ais_lernszenarien');
-    expect(plugin.app.hints, hasLength(2));
+    expect(plugin.ais.loginPageVisits, visits + 1);
   });
 
   test('without the sign-in no page is opened', () async {
     final plugin = await withScenarios(_some());
-    plugin.app.confirmsHints = false;
+    plugin.ais.teacher = Teacher.waits;
+    final call = plugin.tool('ais_lernszenarien');
+    await until(() => plugin.ais.loginPageVisits == 1, 'no sign-in window');
 
-    final result = await plugin.tool('ais_lernszenarien');
+    plugin.closeBrowserWindow();
+    final result = await call;
 
     expect(result['isError'], true);
-    expect(Plugin.textOf(result), 'Nicht angemeldet: Anmeldung abgebrochen.');
-    expect(plugin.ais.requests, isEmpty);
+    expect(Plugin.textOf(result), startsWith('Anmeldung abgebrochen'));
+    expect(
+      plugin.ais.requests,
+      isNot(contains(startsWith('GET /learning-scenarios'))),
+    );
   });
 
   /// A call that hangs on an open page: the editor never becomes complete.

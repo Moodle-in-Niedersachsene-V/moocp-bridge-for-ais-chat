@@ -17,12 +17,6 @@ class FakeApp {
   /// Every request as "METHOD path".
   final requests = <String>[];
 
-  /// The hint dialogs the plugin asked for.
-  final hints = <Map<String, dynamic>>[];
-
-  /// Whether the teacher confirms a hint dialog with "OK".
-  bool confirmsHints = true;
-
   /// The choice dialogs the plugin asked for.
   final choices = <Map<String, dynamic>>[];
 
@@ -103,12 +97,6 @@ class FakeApp {
       case '/v1/zustand':
         states.add(data);
         return answer({});
-      case '/v1/dialog/hinweis':
-        if (request.headers.value('Moocp-Aufruf') != testCallToken) {
-          return answer({'fehler': 'token'}, HttpStatus.forbidden);
-        }
-        hints.add(data);
-        return answer(confirmsHints ? {} : {'abgebrochen': true});
       case '/v1/dialog/auswahl':
         if (request.headers.value('Moocp-Aufruf') != testCallToken) {
           return answer({'fehler': 'token'}, HttpStatus.forbidden);

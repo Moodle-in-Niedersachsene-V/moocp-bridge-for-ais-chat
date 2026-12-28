@@ -15,26 +15,6 @@ class App {
   final Uri? Function() address;
   final String key;
 
-  /// Shows a hint dialog with the single button "OK". Returns false if it was
-  /// not confirmed (closed, expired, or [cancelled] completed).
-  Future<bool> hint({
-    required String? call,
-    required String title,
-    required String text,
-    Future<void>? cancelled,
-  }) async {
-    if (call == null || call.isEmpty) {
-      throw const AisException('Der Aufruf trägt kein Token von moocp.');
-    }
-    final answer = await _post(
-      '/v1/dialog/hinweis',
-      {'titel': title, 'text': text},
-      call: call,
-      cancelled: cancelled,
-    );
-    return answer != null && answer['abgebrochen'] != true;
-  }
-
   /// Lets the teacher choose one of [entries]. Returns its index, or null if
   /// the dialog was closed (or [cancelled] completed).
   Future<int?> choose({

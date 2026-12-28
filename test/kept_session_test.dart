@@ -41,7 +41,6 @@ void main() {
     expect(dialog['eintraege'], ['Nur solange moocp läuft', _on]);
     expect(dialog['text'], contains('nie Benutzername oder Passwort'));
     // The answer is the confirmation.
-    expect(plugin.app.hints, isEmpty);
     expect(plugin.app.settings, containsPair('angemeldetBleiben', true));
     expect(plugin.app.settings, containsPair('portal', 'keine'));
     final stored = jsonDecode(plugin.app.secrets['sitzung']!) as Map;
@@ -91,7 +90,6 @@ void main() {
     await expectState(next, 'in_ordnung');
     await next.answer('ais_lernszenarien');
     expect(next.ais.loginPageVisits, 1);
-    expect(next.app.hints, hasLength(1));
   });
 
   test('a prolonged cookie is what gets stored', () async {

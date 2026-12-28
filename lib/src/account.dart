@@ -39,9 +39,9 @@ class Account {
   final _shutdown = Completer<void>();
 
   /// A session AIS.chat accepts. Without one (none yet, expired, or ended by
-  /// AIS.chat) the teacher is asked first; the browser window opens only after
-  /// the teacher confirmed, never on the AI's say-so alone. A call that comes
-  /// during a sign-in waits for it and shares its outcome.
+  /// AIS.chat) a browser window opens in which the teacher signs in; closing it
+  /// cancels. moocp asks before that only what is not yet decided. A call that
+  /// comes during a sign-in waits for it and shares its outcome.
   ///
   /// [call] is moocp's token of the running call; [cancelled] completes when
   /// moocp gives the call up.
@@ -109,17 +109,13 @@ class Account {
     final abort = Future.any([_shutdown.future, ?cancelled]);
     final stored = await storedChoice(app);
     final keep = await keepChoice(app);
-    // The teacher picks the portal, decides about keeping the sign-in or
-    // confirms with "OK": the window never opens on the AI's say-so alone.
+    // Before the window: only what the teacher has not decided yet.
     final PortalChoice choice;
     if (stored == null) {
       final picked = await askForPortal(app, call: call, cancelled: abort);
       if (picked == null) throw const AisException(_refused);
       choice = picked;
     } else {
-      if (keep != null && !await _confirm(app, stored.portal, call, abort)) {
-        throw const AisException(_refused);
-      }
       choice = stored;
     }
     if (keep == null) {
@@ -269,32 +265,6 @@ class Account {
     return _notStored && _session != null
         ? 'Nicht gespeichert: Der Schlüsselbund ist nicht nutzbar.'
         : 'Die Anmeldung bleibt auch nach einem Neustart von moocp erhalten.';
-  }
-
-  Future<bool> _confirm(
-    App app,
-    Portal? portal,
-    String? call,
-    Future<void> abort,
-  ) {
-    const settingName = 'Unter „Plugins“ → „Anmeldeportal wählen“';
-    final page = portal == null
-        ? 'der Anmeldeseite von AIS.chat'
-        : 'der Anmeldung über ${portal.name}';
-    final tip = portal == null
-        ? 'Tipp: $settingName überspringen Sie die Anmeldeseite und die '
-              'Suche nach Ihrem Bundesland.'
-        : '$settingName stellen Sie ein anderes Portal ein.';
-    return app.hint(
-      call: call,
-      title: 'Bei AIS.chat anmelden',
-      text:
-          'Nach „OK“ öffnet sich ein Browserfenster mit $page. Dort melden '
-          'Sie sich selbst an; die KI sieht Ihre Zugangsdaten nie. Das '
-          'Fenster schließt danach von selbst. Wenn Sie sich jetzt nicht '
-          'anmelden wollen, schließen Sie das Fenster.\n\n$tip',
-      cancelled: abort,
-    );
   }
 
   /// Whether AIS.chat still accepts [current], which this prolongs. Otherwise

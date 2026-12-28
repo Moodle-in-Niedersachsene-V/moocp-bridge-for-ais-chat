@@ -48,7 +48,7 @@ void main() {
     expect(answer['tokenLimit'], '10 %');
 
     final approval = plugin.app.approvals.single;
-    expect(approval['ab'], 'keine');
+    expect(approval['ab'], 'mittel');
     expect(approval['titel'], 'Lernszenario teilen');
     final summary = approval['zusammenfassung'] as String;
     expect(summary, contains('Szenario: Planeten (Kennung $_id)'));
@@ -138,7 +138,7 @@ void main() {
     expect(answer['schülerLink'], endsWith('?inviteCode=$_code'));
     expect(answer['dauer'], 'verlängert um 4 Tage');
     final approval = plugin.app.approvals.single;
-    expect(approval['ab'], 'keine');
+    expect(approval['ab'], 'mittel');
     expect(approval['titel'], 'Teilen verlängern');
     expect(approval['zusammenfassung'], contains('Verlängern um: 4 Tage'));
   });
@@ -234,7 +234,7 @@ void main() {
     expect(answer['tokenLimit'], '25 %');
     expect(answer['hinweis'], contains('gewünscht 20 %, gewählt 25 %'));
     final approval = plugin.app.approvals.single;
-    expect(approval['ab'], 'keine');
+    expect(approval['ab'], 'mittel');
     expect(approval['titel'], 'Token-Limit erhöhen');
     expect(
       approval['zusammenfassung'],
