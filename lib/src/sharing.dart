@@ -394,7 +394,6 @@ Future<Map<String, Object?>> shareScenario(
       ?longer,
     ],
     aiSummary: aiSummary,
-    publishes: true,
     cancelled: cancelled,
   );
 
@@ -610,11 +609,12 @@ Future<Map<String, Object?>> stopSharing(
       'Aktion: $step',
       'Szenario: ${scenario.name} (Kennung $id)',
       'Jetzt: ${shareStatus(share)}',
-      'Der Schüler-Link gilt danach nicht mehr.',
+      'Schüler-Link und Teilnahme-Code gelten danach für immer nicht mehr; '
+          'neues Teilen erzeugt neue.',
     ],
     aiSummary: aiSummary,
-    // It takes the chat away from the learners: asked on every level.
-    publishes: true,
+    // The link and its code cannot be brought back: asked on every level.
+    destroys: true,
     cancelled: cancelled,
   );
   final record = WriteRecord('ais_teilen_beenden')..scenarioId = id;

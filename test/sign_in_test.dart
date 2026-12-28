@@ -86,7 +86,8 @@ void main() {
 
     expect(result['isError'], isNot(true), reason: '$result');
     expect(result['text'], matches(r'Angemeldet bei AIS\.chat bis \d\d:\d\d'));
-    expect(plugin.app.hints, hasLength(1));
+    // No window of moocp before the browser's.
+    expect(plugin.app.choices, isEmpty);
     final state = plugin.app.states.last;
     expect(state['zustand'], 'in_ordnung');
     expect(state['text'], startsWith('Angemeldet'));
@@ -112,7 +113,6 @@ void main() {
     final result = await plugin.action('anmelden');
 
     expect(result['text'], startsWith('Angemeldet'));
-    expect(plugin.app.hints, hasLength(1));
     expect(plugin.ais.loginPageVisits, 1);
   });
 
@@ -124,7 +124,6 @@ void main() {
     final result = await plugin.action('anmelden');
 
     expect(result['text'], startsWith('Angemeldet'));
-    expect(plugin.app.hints, hasLength(2));
     expect(plugin.ais.loginPageVisits, 2);
     await plugin.expectNoBrowserLeft();
   });
@@ -141,18 +140,7 @@ void main() {
       'text': 'Nicht bei AIS.chat angemeldet.',
     });
     await plugin.action('anmelden');
-    expect(plugin.app.hints, hasLength(2));
-  });
-
-  test('without the teacher\'s OK no window opens', () async {
-    final plugin = await Plugin.connected();
-    plugin.app.confirmsHints = false;
-
-    final result = await plugin.action('anmelden');
-
-    expect(result['isError'], true);
-    expect(result['text'], 'Nicht angemeldet: Anmeldung abgebrochen.');
-    expect(plugin.ais.requests, isEmpty);
+    expect(plugin.ais.loginPageVisits, 2);
   });
 
   /// A sign-in that fails: a clear message, no session, nothing left over.
@@ -246,7 +234,6 @@ void main() {
     for (final result in results) {
       expect(result['isError'], isNot(true), reason: '$result');
     }
-    expect(plugin.app.hints, hasLength(1));
     expect(plugin.ais.loginPageVisits, 1);
     await plugin.expectNoBrowserLeft();
   });
@@ -265,7 +252,6 @@ void main() {
     for (final result in results) {
       expect(result['text'], contains('nicht rechtzeitig angemeldet'));
     }
-    expect(plugin.app.hints, hasLength(1));
     expect(plugin.ais.loginPageVisits, 1);
   });
 
@@ -280,7 +266,6 @@ void main() {
     await plugin.cancel(first);
 
     expect((await second)['text'], startsWith('Angemeldet'));
-    expect(plugin.app.hints, hasLength(2));
     await plugin.expectNoBrowserLeft();
   });
 

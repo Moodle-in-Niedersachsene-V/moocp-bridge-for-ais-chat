@@ -44,6 +44,10 @@ void main() {
       'geändert': ['Name', 'Anweisungen'],
       'geprüft': true,
       'editorLink': '${plugin.ais.address}/learning-scenarios/editor/$_bruch',
+      'vorher': {
+        'Name': 'Bruchrechnen',
+        'Anweisungen': 'Du bist ein Tutor für Brüche.',
+      },
     });
 
     final approval = plugin.app.approvals.single;
@@ -122,7 +126,8 @@ void main() {
     expect(s.licenseInformation, 'CC BY 4.0');
 
     final approval = plugin.app.approvals.single;
-    expect(approval['ab'], 'keine');
+    // Publishing can be taken back: it follows the teacher's level.
+    expect(approval['ab'], 'mittel');
     expect(
       approval['zusammenfassung'],
       contains(
@@ -214,6 +219,35 @@ void main() {
 
     expect(Plugin.textOf(result), 'moocp hat unverständlich geantwortet.');
     expect(plugin.ais.writes, isEmpty);
+  });
+
+  test('the answer names what was there before', () async {
+    final plugin = await withScenario();
+
+    final answer = await plugin.answer('ais_lernszenario_aendern', {
+      'szenario': 'letztes',
+      'name': 'Zellatmung',
+    });
+
+    expect(answer['vorher'], {'Name': 'Bruchrechnen'});
+  });
+
+  test('replacing a picture asks on every level', () async {
+    final plugin = await withScenario(_fractions()..hasPicture = true);
+    File('${plugin.app.workFolder.path}/fuchs.png')
+        .writeAsBytesSync(List.filled(70, 0));
+
+    await plugin.answer('ais_lernszenario_aendern', {
+      'szenario': 'letztes',
+      'bild': 'fuchs.png',
+    });
+
+    final approval = plugin.app.approvals.single;
+    expect(approval['ab'], 'keine');
+    expect(
+      approval['zusammenfassung'],
+      contains('Das bisherige Bild ist danach gelöscht'),
+    );
   });
 
   test('without the approval nothing is written', () async {

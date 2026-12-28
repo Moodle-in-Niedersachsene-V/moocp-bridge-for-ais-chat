@@ -24,14 +24,18 @@ String _withoutInviteCodes(String text) =>
 
 /// Asks for the approval. [facts] are the lines the plugin itself determined,
 /// one entry each; [aiSummary] follows them, marked as the AI's, and only gets
-/// the room they leave. [publishes] asks on every level. Throws if refused.
+/// the room they leave.
+///
+/// moocp asks from the level „mittel“ on, so the teacher's setting decides.
+/// [destroys] asks on every level: only for what is lost for good. Throws if
+/// refused.
 Future<void> requireApproval(
   App app, {
   required String? call,
   required String title,
   required List<String> facts,
   String? aiSummary,
-  bool publishes = false,
+  bool destroys = false,
   Future<void>? cancelled,
 }) async {
   var summary = _withoutInviteCodes(facts.map(oneLine).join('\n'));
@@ -43,7 +47,7 @@ Future<void> requireApproval(
     call: call,
     title: title,
     summary: summary,
-    from: publishes ? 'keine' : 'mittel',
+    from: destroys ? 'keine' : 'mittel',
     cancelled: cancelled,
   );
   if (!approved) {

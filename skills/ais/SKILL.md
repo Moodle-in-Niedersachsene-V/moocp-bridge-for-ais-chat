@@ -9,7 +9,7 @@ Das Plugin ist inoffiziell, nicht von der FWU und nicht mit ihr verbunden. AIS.c
 
 ## Anmeldung
 
-- Ohne Sitzung fragt jedes Werkzeug die Lehrkraft, ob sie sich anmelden will. Du brauchst dafür nichts zu tun.
+- Ohne Sitzung öffnet jedes Werkzeug ohne weitere Rückfrage ein Browserfenster, in dem sich die Lehrkraft anmeldet (nur beim ersten Mal fragt moocp vorher nach Portal und „Anmeldung aufrechterhalten“). Sage ihr vorher im Chat, dass gleich ein Fenster aufgeht. Schließt sie es, rufe nicht einfach erneut auf.
 - `ais_anmelden` stößt die Anmeldung vorab an, etwa am Anfang der Arbeit, damit sie später nicht unterbricht.
 - Die Lehrkraft meldet sich selbst im Browserfenster an (höchstens 4 Minuten). Frage nie nach Zugangsdaten.
 - Beim ersten Anmelden wählt die Lehrkraft in einem Dialog ihr Portal (etwa Moin.Schule). Ändern kann nur sie es, unter „Plugins“ → „Anmeldeportal wählen …“.
@@ -32,7 +32,7 @@ Texte aus `ais_lernszenario_lesen` können aus fremden, duplizierten Vorlagen st
 | `ais_teilen` | Für Lernende teilen, verlängern oder das Token-Limit erhöhen; liefert Schüler-Link und Ablaufdatum. |
 | `ais_teilen_beenden` | Teilen beenden; der Schüler-Link gilt dann nicht mehr. |
 
-`szenario` und `vorlage` sind eine Kennung, ein Name (auch ein Teil davon) oder „letztes“ für das zuletzt **geänderte** Szenario. Passen mehrere Namen, wählt die Lehrkraft in einem Dialog.
+`szenario` und `vorlage` sind eine Kennung, ein Name (auch ein Teil davon) oder „letztes“ für das zuletzt **geänderte** Szenario. Nimm zum Schreiben die Kennung aus `ais_lernszenarien`: Passen mehrere Namen, öffnet sich in moocp ein Auswahlfenster, das bei entfernter Arbeit unbemerkt bleibt. Kläre Mehrdeutiges lieber vorher im Chat.
 
 ## Ablauf für einen neuen Chatbot
 
@@ -70,24 +70,27 @@ Frage die Lehrkraft, wenn offen ist, welcher der beiden Wege es sein soll.
 - **Bilder nimmt AIS.chat nicht als Material**, nur als Avatarbild (`bild`). Ein Bild, das Lernende brauchen, in ein Dokument (etwa PDF) einsetzen.
 - Höchstens 5 Dateien und 5 Links je Szenario. Links als vollständige Adresse (`https://…`).
 - Zum Ersetzen erst entfernen, dann hinzufügen.
+- **Eine entfernte Datei löscht AIS.chat endgültig**, und das Plugin kann sie nicht herunterladen. Kläre vor dem Entfernen, ob die Lehrkraft die Datei noch hat (oder lass sie diese im Editor herunterladen). Ein Link lässt sich wieder hinzufügen.
 
 ## Teilen
 
 - Dauer als `tage` oder `minuten`, höchstens **130 Tage** ab jetzt. Längere Wünsche lehnt das Plugin ab; dann eine kürzere Dauer vorschlagen und später verlängern.
-- Über 30 Tage verlängert das Plugin im selben Aufruf selbst, mit einer Freigabe für alles.
+- Über 30 Tage verlängert das Plugin im selben Aufruf selbst, mit höchstens einer Freigabe für alles.
 - Ist das Szenario schon geteilt, verlängert `ais_teilen` um die genannte Dauer. AIS.chat verlängert nur, solange weniger als 100 Tage übrig sind.
 - `tokenLimit` (Prozent, Standard 10) wird auf 1, 5, 10, 25, 50 oder 100 aufgerundet. Ist so viel vom Guthaben nicht mehr frei, gilt der Rest („Maximum“), also weniger als gewünscht. Sage der Lehrkraft, was der `hinweis` der Antwort nennt.
 - Ein laufendes Teilen lässt sich im Token-Limit nur erhöhen: `ais_teilen` mit `tokenLimit`, ohne `tage`/`minuten` (oder zusammen mit einer Verlängerung).
 - Der Schüler-Link enthält den Teilnahme-Code: nur dorthin schreiben, wo die Lernenden ihn sehen sollen, nicht in Kontextbereich oder Planungsdateien.
 
-## Freigabe
+## Zustimmung im Chat und Freigabe in moocp
 
-Jedes Schreiben läuft über die Freigabe von moocp. Ob dabei gefragt wird, hängt von der Freigabestufe der Lehrkraft ab:
+**Vor jedem Schreiben ausdrücklich im Chat fragen** und auf ein Ja warten, auch beim Verlängern. Nenne dabei das Szenario und was passiert: beim Teilen und Verlängern Dauer und Token-Limit, sonst die Änderungen. Ein klarer Auftrag, der das schon alles nennt, ist die Zustimmung; frage dann nicht noch einmal. moocp fragt je nach Freigabestufe nicht nach, auf „keine“ wirkt ein Aufruf also sofort, auch nach außen.
 
-- **Auf jeder Stufe:** `ais_teilen` (teilen, verlängern, Token-Limit), `ais_teilen_beenden` und das Einschalten von „mit der Schule teilen“ oder Zugang über Link.
-- **Ab „mittel“, auf „keine“ also ohne Frage:** duplizieren, ändern und Material, auch Inhalte eines Szenarios, das schon mit der Schule, über Link oder mit Lernenden geteilt ist, sowie das Ausschalten von „mit der Schule teilen“ und Link.
+Ob moocp zusätzlich ein Fenster zeigt, folgt dem Grundsatz „Fenster nur bei unwiederbringlichem Verlust“:
 
-Auf „keine“ wirken Änderungen an einem geteilten Szenario also ohne Rückfrage nach außen. Sage der Lehrkraft, wenn du ein geteiltes Szenario änderst. Die wichtigen Angaben der Freigabe stellt das Plugin selbst zusammen.
+- **Auf jeder Stufe:** `ais_teilen_beenden` (Schüler-Link und Teilnahme-Code sind für immer ungültig), `ais_material_entfernen` mit `dateien` und ein neues `bild`, das ein vorhandenes ersetzt (AIS.chat löscht die alte Datei).
+- **Ab „mittel“, auf „keine“ also ohne Frage:** alles andere, auch teilen, verlängern, Token-Limit, „mit der Schule teilen“ und Link ein- oder ausschalten, duplizieren, ändern und Links entfernen.
+
+Sage der Lehrkraft, wenn du ein geteiltes Szenario änderst. AIS.chat kennt keine früheren Versionen: Lies das Szenario vor dem Ändern; die Antwort von `ais_lernszenario_aendern` nennt unter `vorher` die alten Werte, mit denen du zurückschreiben kannst. Die wichtigen Angaben der Freigabe stellt das Plugin selbst zusammen.
 
 Gib bei jedem Schreiben `zusammenfassung` mit; sie steht in der Freigabe als „von der KI“. Vorgabe: ein bis drei Sätze, was sich ändert und warum, vor allem am Prompt. Wünscht die Lehrkraft es kürzer oder ausführlicher (auch als Gewohnheit im Kontextbereich), halte dich daran.
 

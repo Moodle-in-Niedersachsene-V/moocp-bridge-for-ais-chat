@@ -2,7 +2,7 @@
 
 **Inoffizielles Plugin, nicht von der FWU, nicht mit ihr verbunden. AIS.chat ist eine Marke der FWU.**
 
-Mit diesem Plugin arbeitet die KI in [moocp](https://github.com/Moodle-in-Niedersachsene-V/moocp) mit Ihren Lernszenarien in AIS.chat (`app.ais-chat.schule`): auflisten, lesen, duplizieren, ändern, mit Material versehen und für Lernende teilen. Jedes Schreiben läuft über die Freigabe von moocp; wann dabei gefragt wird, steht unter [Werkzeuge](#werkzeuge). Den Schüler-Link baut die KI mit den Werkzeugen von moocp in Ihren Kurs ein, als URL-Aktivität oder als [Chat auf einer Aktivitätsseite](#chat-auf-einer-aktivitätsseite).
+Mit diesem Plugin arbeitet die KI in [moocp](https://github.com/Moodle-in-Niedersachsene-V/moocp) mit Ihren Lernszenarien in AIS.chat (`app.ais-chat.schule`): auflisten, lesen, duplizieren, ändern, mit Material versehen und für Lernende teilen. Jedes Schreiben läuft über die Freigabe von moocp; ein Fenster kommt je nach Ihrer Freigabestufe, unter [Werkzeuge](#werkzeuge) steht wann. Den Schüler-Link baut die KI mit den Werkzeugen von moocp in Ihren Kurs ein, als URL-Aktivität oder als [Chat auf einer Aktivitätsseite](#chat-auf-einer-aktivitätsseite).
 
 AIS.chat hat dafür keine Schnittstelle; das Plugin bedient die Seiten in einem Browser. Ändert AIS.chat diese Seiten, sagt das Plugin „AIS.chat hat sich geändert, Plugin-Update nötig“ und gibt einen fertigen Text für ein Issue aus.
 
@@ -27,7 +27,7 @@ Einen eigenen Installer gibt es nicht.
 
 ## Anmelden
 
-Sie melden sich selbst an, in einem sichtbaren Browserfenster. Das Fenster öffnet sich erst, nachdem Sie einen Hinweis mit „OK“ bestätigt haben (beim ersten Mal stattdessen: [Anmeldeportal](#direkt-beim-landesportal-anmelden) wählen und über [Anmeldung aufrechterhalten](#anmeldung-aufrechterhalten) entscheiden), und schließt nach der Anmeldung von selbst. Zum Abbrechen schließen Sie es; nach 4 Minuten gibt das Plugin auf.
+Sie melden sich selbst an, in einem sichtbaren Browserfenster. Es öffnet sich ohne Rückfrage (nur beim ersten Mal wählen Sie vorher Ihr [Anmeldeportal](#direkt-beim-landesportal-anmelden) und entscheiden über [Anmeldung aufrechterhalten](#anmeldung-aufrechterhalten)) und schließt nach der Anmeldung von selbst. Zum Abbrechen schließen Sie es; nach 4 Minuten gibt das Plugin auf.
 
 Ausgelöst wird die Anmeldung
 
@@ -57,19 +57,19 @@ Zeigt das Fenster eine Fehlerseite, wählen Sie „Keine Vorauswahl“.
 
 ## Werkzeuge
 
-| Werkzeug | Was es tut | Freigabe |
+| Werkzeug | Was es tut | Fenster in moocp |
 |---|---|---|
-| `ais_anmelden` | Anmeldung anstoßen | – |
+| `ais_anmelden` | Anmeldung anstoßen | – (Browserfenster zum Anmelden) |
 | `ais_lernszenarien` | eigene Lernszenarien auflisten | – |
 | `ais_lernszenario_lesen` | alle Felder, Material, Teilen-Status, Schüler-Link | – |
 | `ais_lernszenario_duplizieren` | Kopie anlegen und gleich anpassen | ab „mittel“ |
-| `ais_lernszenario_aendern` | einzelne Felder ändern | ab „mittel“ |
+| `ais_lernszenario_aendern` | einzelne Felder ändern | ab „mittel“; ein vorhandenes Bild ersetzen: immer |
 | `ais_material_hinzufuegen` | Dateien und Links anhängen | ab „mittel“ |
-| `ais_material_entfernen` | Dateien und Links entfernen | ab „mittel“ |
-| `ais_teilen` | für Lernende teilen, verlängern, Token-Limit erhöhen | immer |
+| `ais_material_entfernen` | Dateien und Links entfernen | Links ab „mittel“; Dateien immer |
+| `ais_teilen` | für Lernende teilen, verlängern, Token-Limit erhöhen | ab „mittel“ |
 | `ais_teilen_beenden` | Teilen beenden | immer |
 
-„immer“ heißt: auf jeder Freigabestufe. „ab mittel“ heißt: Auf der Stufe „keine“ fragt moocp **nicht**. Das gilt auch für Änderungen an Inhalten und Material eines Szenarios, das schon mit der Schule, über Link oder mit Lernenden geteilt ist (sie wirken dann ohne Rückfrage nach außen), und für das Ausschalten von „mit der Schule teilen“ und Link. Das Einschalten von beidem fragt immer. In der Freigabe stehen die wichtigen Angaben, die das Plugin selbst ermittelt, und auf Wunsch eine Zusammenfassung „von der KI“.
+Der Grundsatz: Ein Fenster, das auch auf der Stufe „keine“ kommt, gibt es nur, wenn etwas unwiederbringlich verloren geht (Schüler-Link und Teilnahme-Code beim Beenden; eine Datei oder ein Bild, das AIS.chat löscht). „ab mittel“ heißt: Auf „keine“ fragt moocp **nicht**, auch nicht beim Teilen und beim Einschalten von „mit der Schule teilen“ oder Link. Die KI holt deshalb vor jedem Schreiben Ihre Zustimmung im Chat ein (Werkzeugbeschreibung und Skill verlangen das; erzwingen kann das Plugin es nicht). In der Freigabe stehen die wichtigen Angaben, die das Plugin selbst ermittelt, und auf Wunsch eine Zusammenfassung „von der KI“.
 
 **Grenzen**
 
@@ -132,7 +132,7 @@ Eine tägliche Frühwarnung (`.github/workflows/early-warning.yml`) prüft den Q
 Mit dem gebauten Archiv in moocp installiert, nur mit erfundenen Inhalten:
 
 - [ ] Installation: Zustimmungsdialog nennt „inoffiziell“, Skill `ais` wird angeboten, Status „Nicht bei AIS.chat angemeldet“.
-- [ ] Erstes Anmelden auf der Seite „Plugins“: Die Portalwahl erscheint, „Abbrechen“ meldet nicht an; nach der Wahl öffnet das Fenster ohne weiteren Hinweis, schließt nach der Anmeldung, Status nennt die Uhrzeit. Beim nächsten Anmelden kommt nur der Hinweis mit „OK“.
+- [ ] Erstes Anmelden auf der Seite „Plugins“: Die Portalwahl erscheint, „Abbrechen“ meldet nicht an; nach der Wahl öffnet das Fenster, schließt nach der Anmeldung, Status nennt die Uhrzeit. Beim nächsten Anmelden öffnet es sich sofort.
 - [ ] „Anmeldeportal wählen“ → Niedersachsen: Das Fenster öffnet gleich Moin.Schule, nach der Anmeldung dort schließt es und der Status nennt die Uhrzeit. Danach „Keine Vorauswahl“: wieder die Anmeldeseite von AIS.chat.
 - [ ] „Anmeldung aufrechterhalten“ einschalten, moocp neu starten: weiter angemeldet, ohne Dialog. „Von AIS.chat abmelden“, neu starten: nicht angemeldet.
 - [ ] moocp mehr als 8 Stunden laufen lassen (Rechner wach): weiter angemeldet, die Uhrzeit im Status ist weitergerückt.
@@ -143,6 +143,7 @@ Mit dem gebauten Archiv in moocp installiert, nur mit erfundenen Inhalten:
 - [ ] Material: eine Datei und einen Link hinzufügen und wieder entfernen.
 - [ ] Freigabe einmal ablehnen: In AIS.chat ändert sich nichts.
 - [ ] Teilen mit 60 Tagen: eine Freigabe, Restzeit in AIS.chat etwa 60 Tage.
+- [ ] Auf Stufe „keine“ verlängern: kein Fenster. Teilen beenden und eine Datei entfernen: Fenster.
 - [ ] Schüler-Link in einem privaten Fenster öffnen: Der Chat startet.
 - [ ] Schüler-Link als URL-Aktivität in einen Testkurs einbauen lassen.
 - [ ] Skript-Vorlage: Der Zustimmungsdialog zeigt sie mit Code und Server. Im Testkurs auf eine Textseite einbauen lassen: Hinweis statt Codewarnung, Chat öffnet auch in der Ansicht der Lernenden, erneuter Einbau ersetzt den Block.

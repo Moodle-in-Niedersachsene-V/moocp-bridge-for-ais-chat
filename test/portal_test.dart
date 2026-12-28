@@ -37,8 +37,6 @@ void main() {
     expect(dialog['eintraege'], hasLength(17));
     expect((dialog['eintraege'] as List).last, endsWith('nicht mehr fragen'));
     expect(dialog['text'], contains('„Anmeldeportal wählen …“'));
-    // The choice is the confirmation.
-    expect(plugin.app.hints, isEmpty);
     expect(plugin.app.settings['portal'], 'moin-schule-o');
     expect(plugin.ais.portalHints, ['moin-schule-o']);
   });
@@ -61,8 +59,6 @@ void main() {
 
     expect(plugin.app.settings['portal'], 'keine');
     expect(plugin.app.choices, hasLength(1));
-    // Only the second sign-in confirms with "OK".
-    expect(plugin.app.hints, hasLength(1));
     expect(plugin.ais.portalHints, [null, null]);
   });
 
@@ -76,7 +72,6 @@ void main() {
     expect(result['isError'], true);
     expect(result['text'], 'Nicht angemeldet: Anmeldung abgebrochen.');
     expect(plugin.app.settings, isNot(contains('portal')));
-    expect(plugin.app.hints, isEmpty);
     expect(plugin.ais.requests, isEmpty);
 
     await plugin.action('anmelden');
@@ -116,7 +111,6 @@ void main() {
       expect(result['text'], startsWith('Angemeldet'));
       // No login page of AIS.chat in between.
       expect(plugin.ais.portalHints, ['moin-schule-o']);
-      expect(plugin.app.hints.single['text'], contains('Moin.Schule'));
       await plugin.expectNoBrowserLeft();
     },
   );
@@ -139,7 +133,6 @@ void main() {
     expect(plugin.app.choices, isEmpty);
     expect(plugin.ais.portalHints, [null]);
     expect(plugin.ais.requests, isNot(contains('GET /api/auth/vidis-signin')));
-    expect(plugin.app.hints.single['text'], contains('Anmeldeportal wählen'));
   });
 
   test('the choice can be taken back', () async {
